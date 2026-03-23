@@ -1,0 +1,3051 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNEAKER DIEZA - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #0B0D11;
+            --card: #14171E;
+            --card-hover: #1A1F2B;
+            --primary: #1877F2;
+            --green: #31A24C;
+            --red: #E74C3C;
+            --orange: #F5A623;
+            --purple: #7C4DFF;
+            --text: #E4E6EB;
+            --text2: #8A8D91;
+            --border: #2D3036;
+            --sidebar-w: 260px;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            overflow: hidden;
+        }
+
+        /* ===== LAYOUT ===== */
+        .container { display: flex; height: 100vh; }
+        .sidebar {
+            width: var(--sidebar-w);
+            background-color: var(--card);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            flex-shrink: 0;
+            transition: transform 0.3s ease;
+        }
+        .sidebar-logo {
+            padding: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary);
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .sidebar-content { flex: 1; padding: 20px 0; overflow-y: auto; }
+        .sidebar-section { margin-bottom: 20px; }
+        .sidebar-section-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text2);
+            padding: 10px 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .sidebar-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+            color: var(--text2);
+            user-select: none;
+            font-size: 14px;
+        }
+        .sidebar-item:hover { background-color: var(--card-hover); color: var(--text); border-left-color: var(--primary); }
+        .sidebar-item.active { background-color: var(--card-hover); color: var(--primary); border-left-color: var(--primary); }
+        .sidebar-footer { padding: 20px; border-top: 1px solid var(--border); }
+
+        /* ===== MOBILE HAMBURGER ===== */
+        .mobile-header {
+            display: none;
+            background-color: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .hamburger {
+            background: none; border: none; color: var(--text); font-size: 24px;
+            cursor: pointer; padding: 4px 8px;
+        }
+        .mobile-header .sidebar-logo { padding: 0; border: none; }
+        .sidebar-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.6); z-index: 99;
+        }
+        .sidebar-overlay.active { display: block; }
+
+        /* ===== MAIN ===== */
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+        .header {
+            background-color: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header h1 { font-size: 22px; color: var(--text); }
+        .header-stats { display: flex; gap: 24px; font-size: 14px; flex-wrap: wrap; }
+        .header-stat { display: flex; flex-direction: column; align-items: flex-end; }
+        .header-stat-label { color: var(--text2); font-size: 12px; }
+        .header-stat-value { color: var(--green); font-weight: 600; }
+        .content { flex: 1; overflow-y: auto; padding: 20px; }
+
+        /* ===== TABS ===== */
+        .tabs {
+            display: flex; gap: 6px; margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto; -webkit-overflow-scrolling: touch;
+        }
+        .tab {
+            padding: 10px 16px; background: none; border: none;
+            color: var(--text2); cursor: pointer; font-size: 13px;
+            font-weight: 500; transition: all 0.2s ease;
+            border-bottom: 3px solid transparent; white-space: nowrap;
+        }
+        .tab:hover { color: var(--text); }
+        .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.25s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ===== KPI CARDS ===== */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px; margin-bottom: 24px;
+        }
+        .kpi-card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            transition: all 0.2s ease;
+        }
+        .kpi-card:hover { background-color: var(--card-hover); border-color: var(--primary); transform: translateY(-2px); }
+        .kpi-label { color: var(--text2); font-size: 11px; font-weight: 600; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.3px; }
+        .kpi-value { color: var(--text); font-size: 26px; font-weight: bold; margin-bottom: 4px; }
+        .kpi-change { color: var(--text2); font-size: 12px; }
+        .kpi-change.positive { color: var(--green); }
+        .kpi-change.negative { color: var(--red); }
+
+        /* ===== FORMS ===== */
+        .form-group { margin-bottom: 14px; }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 14px; }
+        label { display: block; color: var(--text2); font-size: 11px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px; letter-spacing: 0.3px; }
+        input, select, textarea {
+            width: 100%; padding: 10px 12px;
+            background-color: var(--card); border: 1px solid var(--border);
+            border-radius: 8px; color: var(--text);
+            font-size: 14px; font-family: inherit;
+            transition: all 0.2s ease;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); background-color: var(--card-hover); box-shadow: 0 0 0 3px rgba(24,119,242,0.15); }
+        textarea { resize: vertical; }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            padding: 10px 20px; border: none; border-radius: 8px;
+            font-weight: 600; cursor: pointer;
+            transition: all 0.2s ease; font-size: 14px;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: #0a66c2; }
+        .btn-success { background-color: var(--green); color: white; }
+        .btn-success:hover { background-color: #268a3d; }
+        .btn-danger { background-color: var(--red); color: white; }
+        .btn-danger:hover { background-color: #c0392b; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn-icon { padding: 6px 8px; font-size: 13px; line-height: 1; }
+        .logout-btn {
+            width: 100%; padding: 10px 15px;
+            background-color: var(--red); border: none; border-radius: 8px;
+            color: white; font-weight: 600; cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .logout-btn:hover { background-color: #c0392b; }
+
+        /* ===== TABLES ===== */
+        .table-container {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead { background-color: var(--card-hover); border-bottom: 2px solid var(--border); }
+        th {
+            padding: 12px 14px; text-align: left; font-weight: 600;
+            color: var(--text); text-transform: uppercase;
+            font-size: 11px; letter-spacing: 0.4px; white-space: nowrap;
+        }
+        td { padding: 11px 14px; border-bottom: 1px solid var(--border); color: var(--text); }
+        tbody tr { transition: background-color 0.15s ease; }
+        tbody tr:hover { background-color: var(--card-hover); }
+        tbody tr:nth-child(even) { background-color: rgba(20, 23, 30, 0.5); }
+
+        /* ===== STATUS BADGES ===== */
+        .status-badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+        .status-active { background-color: rgba(49, 162, 76, 0.15); color: var(--green); }
+        .status-inactive { background-color: rgba(231, 76, 60, 0.15); color: var(--red); }
+        .status-warning { background-color: rgba(245, 166, 35, 0.15); color: var(--orange); }
+
+        /* ===== SECTION CARD ===== */
+        .section-card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .section-card h2 { color: var(--text); margin-bottom: 18px; font-size: 18px; }
+
+        /* ===== SIZE GRID ===== */
+        .size-grid-wrapper {
+            background: var(--bg); border: 1px solid var(--border);
+            border-radius: 10px; padding: 16px;
+        }
+        .size-grid-wrapper label { font-weight: 600; color: var(--text); margin-bottom: 12px; display: block; }
+        .size-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+        .size-cell { text-align: center; }
+        .size-cell .size-label { font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+        .size-cell input {
+            width: 100%; text-align: center; padding: 8px 4px;
+            font-size: 14px; font-weight: 600;
+        }
+        .size-total { margin-top: 10px; text-align: right; font-size: 13px; color: var(--text2); }
+        .size-total strong { color: var(--primary); font-size: 15px; }
+
+        /* Colored size values in tables */
+        .sz-val { text-align: center; }
+        .sz-val.has { color: var(--green); font-weight: 600; }
+        .sz-val.empty { color: var(--text2); }
+
+        /* ===== CHARTS ===== */
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; margin-top: 20px; }
+        .chart-container {
+            background-color: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 20px;
+        }
+        .chart-container h3 { color: var(--text); margin-bottom: 15px; font-size: 15px; }
+        .chart-wrapper { position: relative; height: 300px; }
+
+        /* ===== P&L ===== */
+        .pnl-section {
+            background-color: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; margin-bottom: 20px; overflow: hidden;
+        }
+        .pnl-section-header {
+            background-color: var(--card-hover); padding: 14px 20px;
+            border-bottom: 2px solid var(--primary);
+            font-weight: 600; color: var(--primary);
+            text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px;
+        }
+        .pnl-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 20px; border-bottom: 1px solid var(--border);
+        }
+        .pnl-row:nth-child(even) { background-color: rgba(20, 23, 30, 0.5); }
+        .pnl-row.total {
+            background-color: var(--card-hover); font-weight: 600;
+            color: var(--primary); border-top: 2px solid var(--border);
+        }
+        .pnl-label { color: var(--text); font-weight: 500; }
+        .pnl-label.sub { color: var(--text2); padding-left: 30px; font-size: 13px; }
+        .pnl-value { color: var(--text); font-weight: 500; min-width: 150px; text-align: right; }
+        .pnl-input-group { display: flex; align-items: center; gap: 6px; }
+        .pnl-input {
+            background-color: rgba(24, 119, 242, 0.1);
+            border: 1px solid var(--primary);
+            padding: 6px 10px; border-radius: 6px;
+            min-width: 120px; text-align: right; flex: 1;
+        }
+        .pnl-input:focus { border-color: var(--primary); background-color: rgba(24, 119, 242, 0.15); }
+        .pnl-currency-btn {
+            background: var(--card-hover); border: 1px solid var(--border); color: var(--text2);
+            padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 11px;
+            font-weight: 700; min-width: 42px; text-align: center; transition: all 0.2s;
+            user-select: none;
+        }
+        .pnl-currency-btn.usd { background: rgba(24, 119, 242, 0.2); border-color: var(--primary); color: var(--primary); }
+        .pnl-currency-btn.ars { background: rgba(49, 162, 76, 0.2); border-color: var(--green); color: var(--green); }
+
+        /* ===== STOCK STATUS DOT ===== */
+        .stock-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+        .stock-dot.green { background-color: var(--green); }
+        .stock-dot.orange { background-color: var(--orange); }
+        .stock-dot.red { background-color: var(--red); }
+
+        /* ===== TOP MODELS ===== */
+        .top-models-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 24px; }
+        .top-model-card {
+            background-color: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 18px; transition: all 0.2s ease;
+        }
+        .top-model-card:hover { background-color: var(--card-hover); border-color: var(--primary); }
+        .top-model-name { color: var(--text); font-weight: 600; margin-bottom: 10px; font-size: 14px; }
+        .top-model-stat { display: flex; justify-content: space-between; color: var(--text2); font-size: 12px; margin-bottom: 5px; }
+        .top-model-stat-value { color: var(--primary); font-weight: 600; }
+
+        /* ===== LOGIN ===== */
+        .login-screen {
+            position: fixed; inset: 0;
+            background: linear-gradient(135deg, var(--bg) 0%, var(--card) 100%);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9999;
+        }
+        .login-screen.hidden { display: none; }
+        .login-card {
+            background-color: var(--card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 40px;
+            max-width: 400px; width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        .login-logo { font-size: 24px; font-weight: bold; color: var(--primary); text-align: center; margin-bottom: 30px; }
+        .login-title { font-size: 20px; color: var(--text); margin-bottom: 10px; text-align: center; }
+        .login-subtitle { color: var(--text2); font-size: 13px; text-align: center; margin-bottom: 25px; }
+        .login-form { display: flex; flex-direction: column; gap: 14px; }
+        .login-form input { padding: 12px 15px; font-size: 14px; }
+        .login-form .btn { padding: 12px; font-size: 15px; width: 100%; justify-content: center; }
+        .login-error { color: var(--red); font-size: 12px; text-align: center; margin-bottom: 10px; display: none; }
+        .login-hint { margin-top: 16px; font-size: 11px; color: var(--text2); opacity: 0.6; text-align: center; }
+
+        /* ===== TOAST NOTIFICATIONS ===== */
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 10001; display: flex; flex-direction: column; gap: 8px; }
+        .toast {
+            padding: 14px 20px; border-radius: 10px; font-size: 13px; font-weight: 500;
+            color: white; min-width: 280px; max-width: 400px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+        }
+        .toast.success { background-color: var(--green); }
+        .toast.error { background-color: var(--red); }
+        .toast.info { background-color: var(--primary); }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(40px); } }
+
+        /* ===== MODAL / DIALOG ===== */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.7); z-index: 10000;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px; animation: fadeIn 0.2s ease;
+        }
+        .modal-box {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 24px;
+            width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto;
+        }
+        .modal-box h3 { color: var(--primary); margin-bottom: 16px; }
+        .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+
+        /* ===== SEARCH BAR ===== */
+        .search-bar {
+            margin-bottom: 16px; position: relative;
+        }
+        .search-bar input {
+            padding-left: 36px;
+        }
+        .search-bar::before {
+            content: '\1F50D'; position: absolute; left: 12px; top: 50%;
+            transform: translateY(-50%); font-size: 14px; opacity: 0.5;
+        }
+
+        /* ===== CREATIVE CARDS ===== */
+        .creativo-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; overflow: hidden; transition: border-color 0.2s;
+        }
+        .creativo-card:hover { border-color: var(--primary); }
+        .creativo-header {
+            height: 56px; display: flex; align-items: center;
+            justify-content: space-between; padding: 0 14px;
+        }
+        .creativo-body { padding: 14px; }
+        .creativo-name {
+            font-weight: 600; color: var(--text); margin-bottom: 4px;
+            font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .creativo-sub { font-size: 10px; color: var(--text2); margin-bottom: 12px; }
+        .stat-grid { display: grid; gap: 6px; margin-bottom: 10px; }
+        .stat-grid-4 { grid-template-columns: repeat(4, 1fr); }
+        .stat-grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .stat-mini {
+            text-align: center; padding: 6px; background: var(--bg); border-radius: 6px;
+        }
+        .stat-mini-val { font-size: 13px; font-weight: 700; }
+        .stat-mini-label { font-size: 9px; color: var(--text2); margin-top: 2px; }
+        .score-bar {
+            display: flex; align-items: center; gap: 8px;
+        }
+        .score-bar-track {
+            flex: 1; background: var(--border); height: 5px; border-radius: 3px; overflow: hidden;
+        }
+        .score-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+        .score-bar-num { font-size: 13px; font-weight: 800; }
+
+        /* ===== ESTRATEGIA CARD ===== */
+        .strat-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 16px; border-top: 4px solid;
+        }
+        .strat-card h4 { margin-bottom: 10px; }
+        .strat-card p, .strat-card div { font-size: 12px; color: var(--text2); line-height: 1.8; }
+        .strat-item {
+            padding: 6px 0; border-bottom: 1px solid var(--border);
+            font-size: 12px; color: var(--text2);
+        }
+
+        /* ===== PLAYBOOK ===== */
+        .playbook-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+        .playbook-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 14px; display: flex; gap: 12px;
+        }
+        .playbook-num {
+            width: 28px; height: 28px; background: var(--primary);
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; color: #fff; font-weight: 700;
+            flex-shrink: 0; font-size: 13px;
+        }
+        .playbook-card h4 { font-size: 13px; color: var(--text); margin-bottom: 4px; }
+        .playbook-card p { font-size: 12px; color: var(--text2); }
+
+        /* ===== VIDEO FUNNEL ===== */
+        .funnel-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 24px; }
+        .funnel-step {
+            border-radius: 8px; padding: 12px; text-align: center; color: #fff;
+        }
+        .funnel-step .funnel-label { font-size: 11px; font-weight: 600; }
+        .funnel-step .funnel-val { font-size: 14px; font-weight: 700; margin-top: 4px; }
+        .funnel-step .funnel-pct { font-size: 10px; opacity: 0.8; }
+
+        /* ===== HISTORICO ===== */
+        .hist-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-left: 3px solid var(--primary); border-radius: 10px;
+            padding: 14px; margin-bottom: 14px;
+        }
+        .hist-card h4 { color: var(--primary); margin-bottom: 8px; }
+        .hist-card p { font-size: 12px; color: var(--text2); margin-bottom: 10px; }
+        .hist-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .hist-stat {
+            text-align: center; padding: 8px; background: var(--bg); border-radius: 6px;
+        }
+        .hist-stat-label { font-size: 10px; color: var(--text2); }
+        .hist-stat-val { font-weight: 600; }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--card); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text2); }
+
+        /* ===== BADGE ===== */
+        .badge {
+            display: inline-block; padding: 3px 8px; border-radius: 6px;
+            font-size: 10px; font-weight: 700; color: #fff;
+        }
+
+        /* ===== DOLAR BLUE WIDGET ===== */
+        .dolar-widget {
+            display: flex; align-items: center; gap: 8px;
+            background: var(--bg); border: 1px solid var(--border);
+            border-radius: 10px; padding: 8px 14px; cursor: pointer;
+            transition: all 0.2s ease; position: relative;
+        }
+        .dolar-widget:hover { border-color: var(--primary); background: var(--card-hover); }
+        .dolar-widget .dolar-flag { font-size: 18px; }
+        .dolar-widget .dolar-label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.3px; }
+        .dolar-widget .dolar-value { font-size: 16px; font-weight: 700; color: var(--green); }
+        .dolar-widget .dolar-updated { font-size: 9px; color: var(--text2); opacity: 0.7; }
+        .dolar-widget .dolar-spinner { display: none; }
+        .dolar-widget.loading .dolar-spinner { display: inline-block; }
+        .dolar-widget.loading .dolar-value { display: none; }
+        .dolar-edit-popup {
+            position: absolute; top: 100%; right: 0; margin-top: 8px;
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 16px; min-width: 240px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 50;
+            display: none;
+        }
+        .dolar-edit-popup.active { display: block; animation: fadeIn 0.2s ease; }
+
+        /* ===== CURRENCY INDICATOR ===== */
+        .currency-tag {
+            display: inline-block; padding: 2px 6px; border-radius: 4px;
+            font-size: 9px; font-weight: 700; letter-spacing: 0.5px; vertical-align: middle;
+            margin-left: 4px;
+        }
+        .currency-tag.usd { background: rgba(49,162,76,0.15); color: var(--green); }
+        .currency-tag.ars { background: rgba(24,119,242,0.15); color: var(--primary); }
+
+        /* ===== SORTABLE TABLES ===== */
+        th.sortable { cursor: pointer; user-select: none; position: relative; padding-right: 20px; }
+        th.sortable:hover { color: var(--primary); }
+        th.sortable::after { content: '⇅'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 10px; opacity: 0.4; }
+        th.sortable.asc::after { content: '↑'; opacity: 1; color: var(--primary); }
+        th.sortable.desc::after { content: '↓'; opacity: 1; color: var(--primary); }
+
+        /* ===== DATE FILTERS ===== */
+        .filter-bar {
+            display: flex; gap: 12px; align-items: center; margin-bottom: 16px;
+            flex-wrap: wrap; padding: 12px 16px;
+            background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+        }
+        .filter-bar label { margin-bottom: 0; font-size: 11px; }
+        .filter-bar input, .filter-bar select { width: auto; min-width: 140px; padding: 8px 10px; font-size: 13px; }
+        .filter-bar .btn { padding: 8px 14px; font-size: 12px; }
+
+        /* ===== BACKUP BUTTONS ===== */
+        .backup-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+        /* ===== LOADING SPINNER ===== */
+        .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text2); }
+        .empty-state-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+        .empty-state p { font-size: 14px; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 100; transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .mobile-header { display: flex; }
+            .header { flex-direction: column; align-items: flex-start; }
+            .header-stats { gap: 16px; }
+            .size-grid { grid-template-columns: repeat(4, 1fr); }
+            .form-row { grid-template-columns: 1fr; }
+            .charts-grid { grid-template-columns: 1fr; }
+            .funnel-grid { grid-template-columns: repeat(3, 1fr); }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 480px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+            .content { padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+    <div class="login-card">
+        <div class="login-logo">SNEAKER DIEZA</div>
+        <div style="font-size:40px;margin-bottom:12px;text-align:center;">&#128274;</div>
+        <div class="login-title" id="loginTitle">Acceso Protegido</div>
+        <div class="login-subtitle" id="loginSubtitle">Ingres&aacute; tu contrase&ntilde;a para acceder</div>
+        <div class="login-error" id="loginError"></div>
+        <div class="login-form">
+            <input type="password" id="passwordInput" placeholder="Contrase&ntilde;a..." autocomplete="current-password">
+            <button class="btn btn-primary" onclick="attemptLogin()">Ingresar</button>
+        </div>
+        <div class="login-hint">Datos guardados localmente en tu navegador.</div>
+    </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="container" id="mainApp" style="display:none;">
+    <!-- MOBILE HEADER -->
+    <div class="mobile-header">
+        <button class="hamburger" onclick="toggleSidebar()">&#9776;</button>
+        <div class="sidebar-logo">SNEAKER DIEZA</div>
+        <div style="width:36px;"></div>
+    </div>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-logo">SNEAKER DIEZA</div>
+        <div class="sidebar-content">
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Principal</div>
+                <div class="sidebar-item active" data-tab="resumen">&#128202; Resumen</div>
+                <div class="sidebar-item" data-tab="overview">&#128200; Overview</div>
+                <div class="sidebar-item" data-tab="historico">&#128197; Dashboard Hist&oacute;rico</div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Negocio</div>
+                <div class="sidebar-item" data-tab="stock">&#128230; Stock</div>
+                <div class="sidebar-item" data-tab="ventas-mayorista">&#128176; Ventas Mayorista</div>
+                <div class="sidebar-item" data-tab="ventas-minorista">&#128717; Ventas Minorista</div>
+                <div class="sidebar-item" data-tab="pnl">&#128203; P&amp;L</div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Productos</div>
+                <div class="sidebar-item" data-tab="productos">&#128095; Productos</div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Meta Ads</div>
+                <div class="sidebar-item" data-tab="config">&#9881; Configuraci&oacute;n API</div>
+                <div class="sidebar-item" data-tab="campaigns">&#127919; Campa&ntilde;as</div>
+                <div class="sidebar-item" data-tab="creativos">&#127912; Creativos</div>
+                <div class="sidebar-item" data-tab="video">&#127909; Video</div>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Estrategia</div>
+                <div class="sidebar-item" data-tab="estrategia">&#129504; Estrategia</div>
+                <div class="sidebar-item" data-tab="playbook">&#128218; Playbook</div>
+                <div class="sidebar-item" data-tab="brain">&#128161; Brain</div>
+            </div>
+        </div>
+        <div class="sidebar-footer">
+            <button class="logout-btn" onclick="logout()">Cerrar Sesi&oacute;n</button>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main">
+        <div class="header">
+            <div><h1 id="pageTitle">Resumen</h1></div>
+            <div class="header-stats">
+                <div class="dolar-widget" id="dolarWidget" onclick="toggleDolarPopup(event)">
+                    <div>
+                        <div class="dolar-label">D&oacute;lar Blue</div>
+                        <div class="dolar-value" id="dolarValueDisplay">$ --</div>
+                        <div class="dolar-spinner"><span class="spinner"></span></div>
+                        <div class="dolar-updated" id="dolarUpdated"></div>
+                    </div>
+                    <div class="dolar-edit-popup" id="dolarPopup">
+                        <label>Valor manual (venta)</label>
+                        <input type="number" id="dolarManualInput" step="1" min="0" placeholder="Ej: 1350" style="margin-bottom:8px;" onclick="event.stopPropagation()">
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn btn-sm btn-success" onclick="event.stopPropagation();saveDolarManual()">Guardar</button>
+                            <button class="btn btn-sm btn-primary" onclick="event.stopPropagation();fetchDolarBlue()">Actualizar API</button>
+                        </div>
+                        <div style="font-size:10px;color:var(--text2);margin-top:8px;">Fuente: dolarapi.com/v1/dolares/blue</div>
+                    </div>
+                </div>
+                <div class="header-stat">
+                    <span class="header-stat-label">Inversi&oacute;n Total <span class="currency-tag usd">USD</span></span>
+                    <span class="header-stat-value" id="headerInversion">$0</span>
+                </div>
+                <div class="header-stat">
+                    <span class="header-stat-label">Ingresos Totales <span class="currency-tag ars">ARS</span></span>
+                    <span class="header-stat-value" id="headerRevenue">$0</span>
+                </div>
+                <div class="header-stat">
+                    <span class="header-stat-label">ROAS</span>
+                    <span class="header-stat-value" id="headerRoas">0.00</span>
+                </div>
+            </div>
+        </div>
+        <div class="content">
+            <div class="tabs" id="tabsContainer"></div>
+
+            <!-- TAB: RESUMEN -->
+            <div class="tab-content active" id="tab-resumen">
+                <!-- DOLAR BLUE CARD -->
+                <div id="dolarCard" class="section-card" style="margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+                    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+                        <div>
+                            <div style="font-size:12px;color:var(--text2);text-transform:uppercase;font-weight:600;">D&oacute;lar Blue Venta</div>
+                            <div style="font-size:32px;font-weight:800;color:var(--green);" id="dolarBigValue">$ --</div>
+                        </div>
+                        <div>
+                            <div style="font-size:12px;color:var(--text2);text-transform:uppercase;font-weight:600;">Compra</div>
+                            <div style="font-size:20px;font-weight:700;color:var(--text);" id="dolarCompraValue">$ --</div>
+                        </div>
+                        <div>
+                            <div style="font-size:12px;color:var(--text2);text-transform:uppercase;font-weight:600;">Spread</div>
+                            <div style="font-size:20px;font-weight:700;color:var(--orange);" id="dolarSpread">--</div>
+                        </div>
+                        <div>
+                            <div style="font-size:12px;color:var(--text2);text-transform:uppercase;font-weight:600;">&Uacute;lt. actualizaci&oacute;n</div>
+                            <div style="font-size:14px;color:var(--text2);" id="dolarFechaHome">--</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <input type="number" id="dolarManualHome" step="1" min="0" placeholder="Editar manual..." style="width:140px;padding:8px;font-size:14px;">
+                        <button class="btn btn-sm btn-success" onclick="saveDolarManualHome()">Guardar</button>
+                        <button class="btn btn-sm btn-primary" onclick="fetchDolarBlue()">Traer de API</button>
+                    </div>
+                </div>
+                <div class="kpi-grid" id="resumenKPIs"></div>
+                <div class="top-models-grid" id="topModelsContainer"></div>
+                <div class="charts-grid" id="resumenCharts"></div>
+            </div>
+
+            <!-- TAB: OVERVIEW -->
+            <div class="tab-content" id="tab-overview">
+                <div class="kpi-grid" id="overviewKPIs"></div>
+            </div>
+
+            <!-- TAB: STOCK -->
+            <div class="tab-content" id="tab-stock">
+                <div class="section-card">
+                    <h2>&#128230; Ingreso de Mercader&iacute;a</h2>
+                    <form id="stockForm" style="display:flex;flex-direction:column;gap:14px;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Categor&iacute;a (Modelo Base)</label>
+                                <select id="stockCategory" required></select>
+                                <input type="text" id="stockCategoryCustom" placeholder="Escribir categor&iacute;a..." style="display:none;margin-top:6px;">
+                            </div>
+                            <div class="form-group">
+                                <label>Colorway / Sub-modelo</label>
+                                <input type="text" id="stockColorway" placeholder='Ej: "Patent Blue", "Triple Black"' required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Costo Unitario (USD) <span class="currency-tag usd">USD</span></label>
+                                <input type="number" id="stockCost" min="0" step="1" required placeholder="Ej: 45">
+                            </div>
+                            <div class="form-group">
+                                <label>Proveedor</label>
+                                <input type="text" id="stockSupplier" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha</label>
+                                <input type="date" id="stockDate" required>
+                            </div>
+                        </div>
+                        <div id="stockSizeGrid"></div>
+                        <div class="form-group">
+                            <label>Notas</label>
+                            <textarea id="stockNotes" rows="2" placeholder="Opcional..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success" style="font-size:15px;padding:12px;">&#128230; Agregar al Stock</button>
+                    </form>
+                </div>
+                <div class="kpi-grid" id="stockKPIs"></div>
+                <h2 style="color:var(--text);margin-bottom:14px;">Historial de Ingresos</h2>
+                <div class="search-bar"><input type="text" id="stockSearch" placeholder="Buscar en stock..." oninput="renderStockTab()"></div>
+                <div class="table-container" style="margin-bottom:24px;">
+                    <table><thead><tr>
+                        <th>Fecha</th><th>Categor&iacute;a</th><th>Colorway</th>
+                        <th>38</th><th>39</th><th>40</th><th>41</th><th>42</th><th>43</th><th>44</th><th>45</th>
+                        <th>Total</th><th>Costo Unit (USD)</th><th>Costo Total (USD)</th><th>Equiv ARS</th><th>Proveedor</th><th>Acc</th>
+                    </tr></thead><tbody id="stockTableBody"></tbody></table>
+                </div>
+                <h2 style="color:var(--text);margin-bottom:14px;">Stock Actual &mdash; Desglose por Modelo y Talle</h2>
+                <div id="stockDesglose"></div>
+                <h2 style="color:var(--text);margin:24px 0 14px;">Resumen General por Modelo</h2>
+                <div class="table-container">
+                    <table><thead><tr>
+                        <th>Categor&iacute;a</th><th>Colorway</th>
+                        <th>38</th><th>39</th><th>40</th><th>41</th><th>42</th><th>43</th><th>44</th><th>45</th>
+                        <th>Total</th><th>Vendidos</th><th>Disponibles</th><th>Estado</th>
+                    </tr></thead><tbody id="stockSummaryBody"></tbody></table>
+                </div>
+            </div>
+
+            <!-- TAB: VENTAS MAYORISTA -->
+            <div class="tab-content" id="tab-ventas-mayorista">
+                <div class="section-card">
+                    <h2>&#128176; Registrar Venta Mayorista</h2>
+                    <form id="mayorForm" style="display:flex;flex-direction:column;gap:14px;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Categor&iacute;a (Modelo Base)</label>
+                                <select id="mayorCategory" required></select>
+                                <input type="text" id="mayorCategoryCustom" placeholder="Escribir categor&iacute;a..." style="display:none;margin-top:6px;">
+                            </div>
+                            <div class="form-group">
+                                <label>Colorway / Sub-modelo</label>
+                                <input type="text" id="mayorColorway" placeholder='Ej: "Patent Blue"' required>
+                            </div>
+                        </div>
+                        <div id="mayorSizeGrid"></div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Precio Unitario <span class="currency-tag ars">ARS $</span></label>
+                                <input type="number" id="mayoristaPriceUnit" min="0" step="100" required placeholder="En pesos argentinos">
+                            </div>
+                            <div class="form-group">
+                                <label>Precio Total <span class="currency-tag ars">ARS $</span></label>
+                                <input type="number" id="mayoristaPriceTotal" min="0" step="100" readonly style="background-color:var(--card-hover);">
+                            </div>
+                            <div class="form-group">
+                                <label>Cliente</label>
+                                <input type="text" id="mayoristaClient" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha</label>
+                                <input type="date" id="mayoristaDate" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Notas</label>
+                            <textarea id="mayoristaNotes" rows="2" placeholder="Opcional..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success" style="font-size:15px;padding:12px;">&#128176; Registrar Venta Mayorista</button>
+                    </form>
+                </div>
+                <div class="kpi-grid" id="mayoristKPIs"></div>
+                <h2 style="color:var(--text);margin-bottom:14px;margin-top:24px;">Ventas Mayorista</h2>
+                <div class="filter-bar">
+                    <label>Buscar:</label>
+                    <input type="text" id="maySearch" placeholder="Buscar ventas..." oninput="renderVentasMayoristaTab()">
+                    <label>Desde:</label>
+                    <input type="date" id="mayDateFrom" onchange="renderVentasMayoristaTab()">
+                    <label>Hasta:</label>
+                    <input type="date" id="mayDateTo" onchange="renderVentasMayoristaTab()">
+                    <button class="btn btn-sm btn-primary" onclick="clearFilters('may')">Limpiar</button>
+                </div>
+                <div class="table-container">
+                    <table><thead><tr>
+                        <th>Fecha</th><th>Categor&iacute;a</th><th>Colorway</th>
+                        <th>38</th><th>39</th><th>40</th><th>41</th><th>42</th><th>43</th><th>44</th><th>45</th>
+                        <th>Total</th><th>Precio Unit</th><th>Precio Total</th><th>Cliente</th><th>Acc</th>
+                    </tr></thead><tbody id="mayTableBody"></tbody></table>
+                </div>
+                <div class="chart-container" style="margin-top:20px;">
+                    <h3>Ingresos por Modelo</h3>
+                    <div class="chart-wrapper"><canvas id="mayChart1"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TAB: VENTAS MINORISTA -->
+            <div class="tab-content" id="tab-ventas-minorista">
+                <div class="section-card">
+                    <h2>&#128717; Registrar Venta Minorista</h2>
+                    <form id="minForm" style="display:flex;flex-direction:column;gap:14px;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Categor&iacute;a (Modelo Base)</label>
+                                <select id="minCategory" required></select>
+                                <input type="text" id="minCategoryCustom" placeholder="Escribir categor&iacute;a..." style="display:none;margin-top:6px;">
+                            </div>
+                            <div class="form-group">
+                                <label>Colorway / Sub-modelo</label>
+                                <input type="text" id="minColorway" placeholder='Ej: "Patent Blue"' required>
+                            </div>
+                        </div>
+                        <div id="minSizeGrid"></div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Precio Unitario <span class="currency-tag ars">ARS $</span></label>
+                                <input type="number" id="minoristaPriceUnit" min="0" step="100" required placeholder="En pesos argentinos">
+                            </div>
+                            <div class="form-group">
+                                <label>Precio Total <span class="currency-tag ars">ARS $</span></label>
+                                <input type="number" id="minoristaPriceTotal" min="0" step="100" readonly style="background-color:var(--card-hover);">
+                            </div>
+                            <div class="form-group">
+                                <label>Cliente</label>
+                                <input type="text" id="minoristClient" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Plataforma</label>
+                                <select id="minoristaPlatform" required>
+                                    <option value="">Seleccionar plataforma...</option>
+                                    <option value="ML">Mercado Libre</option>
+                                    <option value="IG">Instagram</option>
+                                    <option value="Web">Web</option>
+                                    <option value="Local">Local</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha</label>
+                                <input type="date" id="minoristDate" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Notas</label>
+                            <textarea id="minoristNotes" rows="2" placeholder="Opcional..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success" style="font-size:15px;padding:12px;">&#128717; Registrar Venta Minorista</button>
+                    </form>
+                </div>
+                <div class="kpi-grid" id="minoristKPIs"></div>
+                <h2 style="color:var(--text);margin-bottom:14px;margin-top:24px;">Ventas Minorista</h2>
+                <div class="filter-bar">
+                    <label>Buscar:</label>
+                    <input type="text" id="minSearch" placeholder="Buscar ventas..." oninput="renderVentasMinoristaTab()">
+                    <label>Desde:</label>
+                    <input type="date" id="minDateFrom" onchange="renderVentasMinoristaTab()">
+                    <label>Hasta:</label>
+                    <input type="date" id="minDateTo" onchange="renderVentasMinoristaTab()">
+                    <button class="btn btn-sm btn-primary" onclick="clearFilters('min')">Limpiar</button>
+                </div>
+                <div class="table-container">
+                    <table><thead><tr>
+                        <th>Fecha</th><th>Categor&iacute;a</th><th>Colorway</th>
+                        <th>38</th><th>39</th><th>40</th><th>41</th><th>42</th><th>43</th><th>44</th><th>45</th>
+                        <th>Total</th><th>Precio Unit</th><th>Precio Total</th><th>Cliente</th><th>Plat.</th><th>Acc</th>
+                    </tr></thead><tbody id="minTableBody"></tbody></table>
+                </div>
+                <div class="chart-container" style="margin-top:20px;">
+                    <h3>Ingresos por Modelo</h3>
+                    <div class="chart-wrapper"><canvas id="minChart1"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TAB: P&L -->
+            <div class="tab-content" id="tab-pnl"><div id="pnlContainer"></div></div>
+
+            <!-- TAB: PRODUCTOS -->
+            <div class="tab-content" id="tab-productos">
+                <div class="table-container">
+                    <table><thead><tr>
+                        <th>Modelo</th><th>Ad Spend (USD)</th><th>Rev. Mayorista (ARS)</th><th>Rev. Minorista (ARS)</th>
+                        <th>Rev. Total (ARS)</th><th>Uds Vendidas</th><th>Stock Disp.</th>
+                        <th>ROAS Real</th><th>Costo/Venta (USD)</th><th>Ganancia/Ud (ARS)</th><th>Status</th>
+                    </tr></thead><tbody id="productosTableBody"></tbody></table>
+                </div>
+                <div class="charts-grid" id="productosCharts"></div>
+            </div>
+
+            <!-- TAB: CONFIG -->
+            <div class="tab-content" id="tab-config">
+                <div class="section-card">
+                    <h2>Configuraci&oacute;n Meta Ads API</h2>
+                    <div class="form-row">
+                        <div class="form-group"><label>Access Token</label><input type="password" id="configAccessToken" placeholder="Tu access token de Meta" onchange="saveMetaConfig()"></div>
+                        <div class="form-group"><label>Ad Account ID</label><input type="text" id="configAdAccountId" placeholder="act_XXXXXXX" onchange="saveMetaConfig()"></div>
+                        <div class="form-group"><label>API Version</label>
+                            <select id="configApiVersion" onchange="saveMetaConfig()"><option value="v18.0">v18.0</option><option value="v19.0">v19.0</option><option value="v20.0">v20.0</option><option value="v21.0" selected>v21.0</option></select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Per&iacute;odo</label>
+                            <select id="configDatePreset" onchange="applyDatePreset()">
+                                <option value="este-mes">Este mes</option>
+                                <option value="mes-anterior">Mes anterior</option>
+                                <option value="personalizado">Personalizado</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Fecha Desde</label><input type="date" id="configDateFrom" onchange="saveMetaConfig()"></div>
+                        <div class="form-group"><label>Fecha Hasta</label><input type="date" id="configDateTo" onchange="saveMetaConfig()"></div>
+                        <div class="form-group"><label>Ventana de Atribuci&oacute;n</label>
+                            <select id="configAttributionWindow" onchange="saveMetaConfig()"><option value="1d">1 d&iacute;a</option><option value="7d">7 d&iacute;as</option><option value="28d">28 d&iacute;as</option></select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Nombre del Negocio</label><input type="text" id="configBrandName" value="SNEAKER DIEZA" onchange="saveMetaConfig()"></div>
+                        <div class="form-group"><label>ROAS Target</label><input type="number" id="configTargetRoas" value="3.5" step="0.1" onchange="saveMetaConfig()"></div>
+                        <div class="form-group"><label>D&oacute;lar Blue (auto)</label><input type="number" id="configExchangeRate" value="1350" step="1" readonly style="background:var(--card-hover);cursor:not-allowed;" title="Se actualiza desde el widget de D&oacute;lar Blue"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Markup Predeterminado</label><input type="number" id="configMarkup" value="1.75" step="0.01" onchange="saveMetaConfig()"></div>
+                    </div>
+                    <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;">
+                        <button class="btn btn-primary" onclick="connectMetaAPI()">Conectar API</button>
+                        <button class="btn btn-primary" style="background-color:var(--purple);" onclick="loadDemoData()">Cargar Demo</button>
+                        <button class="btn btn-primary" style="background-color:var(--orange);" onclick="exportCSV()">Exportar CSV</button>
+                    </div>
+                    <div class="backup-bar">
+                        <button class="btn btn-success" onclick="exportBackup()">&#128190; Exportar Backup Completo</button>
+                        <button class="btn btn-primary" onclick="document.getElementById('importFile').click()">&#128228; Importar Backup</button>
+                        <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importBackup(event)">
+                        <button class="btn btn-danger" onclick="resetAllData()">&#9888; Borrar Todos los Datos</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: CAMPAIGNS -->
+            <div class="tab-content" id="tab-campaigns">
+                <div class="table-container">
+                    <table><thead><tr>
+                        <th>Campa&ntilde;a</th><th>Inversi&oacute;n (USD)</th><th>Mensajes</th><th>$/Mensaje (USD)</th><th>CTR</th><th>CPM (USD)</th><th>Alcance</th><th>Frecuencia</th><th>Ads</th>
+                    </tr></thead><tbody id="campaignsTableBody"></tbody></table>
+                </div>
+            </div>
+
+            <!-- TAB: CREATIVOS -->
+            <div class="tab-content" id="tab-creativos">
+                <h2 style="color:var(--text);margin-bottom:18px;">Galer&iacute;a de Creativos</h2>
+                <div class="kpi-grid" id="creativosKpis"></div>
+                <div id="creativosGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;"></div>
+            </div>
+
+            <!-- TAB: VIDEO -->
+            <div class="tab-content" id="tab-video">
+                <h2 style="color:var(--text);margin-bottom:18px;">Video Metrics</h2>
+                <div class="kpi-grid" id="videoKpis"></div>
+                <div class="funnel-grid" id="videoFunnel"></div>
+                <div class="table-container">
+                    <table><thead><tr>
+                        <th>Ad</th><th>Hook %</th><th>Hold %</th><th>25%</th><th>50%</th><th>75%</th><th>95%</th><th>ROAS</th><th>Score</th>
+                    </tr></thead><tbody id="videoTableBody"></tbody></table>
+                </div>
+            </div>
+
+            <!-- TAB: ESTRATEGIA -->
+            <div class="tab-content" id="tab-estrategia">
+                <h2 style="color:var(--text);margin-bottom:18px;">Estrategia de Contenido y Pauta</h2>
+                <div id="estrategiaContainer" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;"></div>
+            </div>
+
+            <!-- TAB: PLAYBOOK -->
+            <div class="tab-content" id="tab-playbook">
+                <h2 style="color:var(--text);margin-bottom:18px;">Playbook de Crecimiento</h2>
+                <div class="playbook-grid" id="playbookContainer"></div>
+                <div id="playbookExtras" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;"></div>
+            </div>
+
+            <!-- TAB: HISTORICO -->
+            <div class="tab-content" id="tab-historico">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+                    <h2 style="color:var(--text);">&#128197; Dashboard Hist&oacute;rico &mdash; Total por Mes</h2>
+                    <button class="btn btn-primary" onclick="generateMonthlySummary()">+ Cerrar Mes Actual</button>
+                </div>
+                <div class="kpi-grid" id="historicoKPIs"></div>
+                <div class="table-container" style="margin-bottom:24px;">
+                    <table><thead><tr>
+                        <th>Mes</th><th>Ingresos</th><th>Inversi&oacute;n Ads</th><th>COGS</th><th>Ventas (uds)</th><th>ROAS</th><th>Ganancia</th><th>Markup</th><th>Margen %</th>
+                    </tr></thead><tbody id="historicoTableBody"></tbody><tfoot id="historicoTableFoot"></tfoot></table>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;">
+                    <div class="chart-container"><h3>Ingresos vs Inversi&oacute;n por Mes</h3><div class="chart-wrapper"><canvas id="histChart1"></canvas></div></div>
+                    <div class="chart-container"><h3>ROAS Mensual</h3><div class="chart-wrapper"><canvas id="histChart2"></canvas></div></div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+                    <div class="chart-container"><h3>Ganancia Mensual</h3><div class="chart-wrapper"><canvas id="histChart3"></canvas></div></div>
+                    <div class="chart-container"><h3>Markup Mensual</h3><div class="chart-wrapper"><canvas id="histChart4"></canvas></div></div>
+                </div>
+                <h3 style="color:var(--text);margin:24px 0 14px;">Detalle por Mes</h3>
+                <div id="historicoContainer"></div>
+            </div>
+
+            <!-- TAB: BRAIN -->
+            <div class="tab-content" id="tab-brain">
+                <div class="section-card">
+                    <h2>Agregar Insight</h2>
+                    <div class="form-row">
+                        <div class="form-group"><label>Texto</label><textarea id="brainText" rows="3"></textarea></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Tipo</label>
+                            <select id="brainType"><option value="insight">Insight</option><option value="lesson">Lecci&oacute;n</option><option value="experiment">Experimento</option><option value="note">Nota</option></select>
+                        </div>
+                        <div class="form-group"><label>Tags (separados por comas)</label><input type="text" id="brainTags" placeholder="tag1, tag2, tag3"></div>
+                    </div>
+                    <button class="btn btn-success" onclick="addBrainEntry()">Agregar</button>
+                </div>
+                <div id="brainEntriesContainer"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+//  CONSTANTS & STATE
+// ============================================================
+const SIZES = [38, 39, 40, 41, 42, 43, 44, 45];
+
+const CATEGORIES = [
+    'AIR JORDAN 1 HIGH RETRO', 'AIR JORDAN 1 LOW RETRO', 'AIR JORDAN 1 MID',
+    'AIR JORDAN 3 RETRO', 'AIR JORDAN 4 RETRO', 'AIR JORDAN 11 RETRO',
+    'AIRMAX TN', 'AIRMAX 90', 'AIRMAX 97',
+    'AIR FORCE 1', 'DUNK LOW', 'DUNK HIGH',
+    'YEEZY', 'NEW BALANCE'
+];
+
+const SNEAKER_MODELS = [
+    'AIR JORDAN 1 RETRO HIGH "Satin Shadow"', 'AIR JORDAN 1 RETRO HIGH "Bred"',
+    'AIRMAX TN "Triple Black"', 'AIR JORDAN 3 RETRO "Sail x Travis Scott"',
+    'AIR JORDAN 1 LOW RETRO "Patent Bred"', 'AIR JORDAN 1 MID "Space Jam"',
+    'AIR JORDAN 1 HIGH RETRO "Patent Blue"', 'AIRMAX TN "Triple White"',
+    'AIR JORDAN 11 RETRO "Gratitude"', 'AIR JORDAN 11 RETRO "Concord"',
+    'DUNK LOW "Panda"', 'AIR FORCE 1 "Triple White"',
+    'AIRMAX 90 "Infrared"', 'DUNK LOW "Grey Fog"', 'DUNK LOW "Neutral Grey"'
+];
+
+const TAB_DEFS = [
+    { id: 'resumen', label: 'Resumen' }, { id: 'overview', label: 'Overview' },
+    { id: 'stock', label: 'Stock' }, { id: 'ventas-mayorista', label: 'Ventas Mayorista' },
+    { id: 'ventas-minorista', label: 'Ventas Minorista' }, { id: 'pnl', label: 'P&L' },
+    { id: 'productos', label: 'Productos' }, { id: 'config', label: 'Config' },
+    { id: 'campaigns', label: 'Campañas' }, { id: 'creativos', label: 'Creativos' },
+    { id: 'video', label: 'Video' }, { id: 'estrategia', label: 'Estrategia' },
+    { id: 'playbook', label: 'Playbook' }, { id: 'historico', label: 'Histórico' },
+    { id: 'brain', label: 'Brain' }
+];
+
+const TAB_TITLES = {};
+TAB_DEFS.forEach(t => TAB_TITLES[t.id] = t.label);
+
+const STATE = {
+    ads: [], campaigns: [], adsets: [],
+    stock: [], salesMay: [], salesMin: [],
+    pnl: {}, brain: [], history: [],
+    connected: false,
+    dolarBlue: 1350, dolarCompra: 0, dolarFecha: '',
+    metaConfig: null
+};
+
+const chartInstances = {};
+
+// ============================================================
+//  UTILITY HELPERS
+// ============================================================
+// Dolar Blue rate - stored in STATE and synced with localStorage
+function getDolarBlue() {
+    return STATE.dolarBlue || 1350;
+}
+function getExchangeRate() {
+    return getDolarBlue();
+}
+// ARS formatting (for sales / ventas)
+function fm(n) {
+    if (!n) return 'AR$ 0';
+    return 'AR$ ' + n.toLocaleString('es-AR', { maximumFractionDigits: 0 });
+}
+// USD formatting (for stock costs, Meta ads spend)
+function fmUSD(n) {
+    if (!n) return 'USD 0';
+    return 'USD ' + n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+}
+// USD with ARS equivalent
+function fmUsdToArs(usd) {
+    if (!usd) return "USD 0 <span style='color:var(--text2);font-size:0.8em'>(AR$ 0)</span>";
+    const ars = usd * getDolarBlue();
+    return 'USD ' + usd.toLocaleString('en-US', { maximumFractionDigits: 0 }) +
+        " <span style='color:var(--text2);font-size:0.8em'>(AR$ " +
+        ars.toLocaleString('es-AR', { maximumFractionDigits: 0 }) + ')</span>';
+}
+// ARS with USD equivalent (for ventas)
+function fmArsToUsd(ars) {
+    if (!ars) return "AR$ 0 <span style='color:var(--text2);font-size:0.8em'>(USD 0)</span>";
+    const usd = ars / getDolarBlue();
+    return 'AR$ ' + ars.toLocaleString('es-AR', { maximumFractionDigits: 0 }) +
+        " <span style='color:var(--text2);font-size:0.8em'>(USD " +
+        usd.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ')</span>';
+}
+// USD primary, ARS secondary (for Meta/stock data that comes in USD)
+function fmUsdArs(usd) {
+    if (!usd) return "USD 0<br><span style='color:var(--text2);font-size:0.8em'>AR$ 0</span>";
+    const ars = usd * getDolarBlue();
+    return 'USD ' + usd.toLocaleString('en-US', { maximumFractionDigits: 0 }) +
+        "<br><span style='color:var(--text2);font-size:0.8em'>AR$ " +
+        ars.toLocaleString('es-AR', { maximumFractionDigits: 0 }) + '</span>';
+}
+function fN(n) { return n ? n.toLocaleString('es-AR', { maximumFractionDigits: 0 }) : '0'; }
+function escHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+// ============================================================
+//  TOAST NOTIFICATIONS (replacing alert/success-message)
+// ============================================================
+function toast(msg, type) {
+    type = type || 'info';
+    const c = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = msg;
+    c.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 3100);
+}
+
+// ============================================================
+//  REUSABLE HTML GENERATORS
+// ============================================================
+function buildCategorySelect(id) {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Seleccionar...</option>' +
+        CATEGORIES.map(c => '<option value="' + c + '">' + c + '</option>').join('') +
+        '<option value="_OTRO">+ Agregar otro...</option>';
+    sel.onchange = function() {
+        const custom = document.getElementById(id + 'Custom');
+        if (!custom) return;
+        if (sel.value === '_OTRO') { custom.style.display = 'block'; custom.required = true; custom.focus(); }
+        else { custom.style.display = 'none'; custom.required = false; custom.value = ''; }
+    };
+}
+
+function buildSizeGrid(containerId, prefix) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    let html = '<div class="size-grid-wrapper"><label>Cantidad por Talle</label><div class="size-grid">';
+    SIZES.forEach(s => {
+        html += '<div class="size-cell"><div class="size-label">' + s + '</div>' +
+            '<input type="number" id="' + prefix + 'T' + s + '" min="0" value="0"></div>';
+    });
+    html += '</div><div class="size-total">Total pares: <strong id="' + prefix + 'TalleTotal">0</strong></div></div>';
+    container.innerHTML = html;
+    // Bind input listeners
+    SIZES.forEach(s => {
+        const el = document.getElementById(prefix + 'T' + s);
+        if (el) el.addEventListener('input', () => updateSizeTotals(prefix));
+    });
+}
+
+function updateSizeTotals(prefix) {
+    let total = 0;
+    SIZES.forEach(s => { total += parseInt(document.getElementById(prefix + 'T' + s).value) || 0; });
+    const totalEl = document.getElementById(prefix + 'TalleTotal');
+    if (totalEl) totalEl.textContent = total;
+    // Auto-calc price total for sales forms
+    const puId = prefix === 'may' ? 'mayoristaPriceUnit' : (prefix === 'min' ? 'minoristaPriceUnit' : null);
+    const ptId = prefix === 'may' ? 'mayoristaPriceTotal' : (prefix === 'min' ? 'minoristaPriceTotal' : null);
+    if (puId) {
+        const pu = parseInt(document.getElementById(puId).value) || 0;
+        const ptEl = document.getElementById(ptId);
+        if (ptEl) ptEl.value = total * pu;
+    }
+}
+
+function readSizes(prefix) {
+    const sizes = {};
+    let total = 0;
+    SIZES.forEach(s => {
+        const v = parseInt(document.getElementById(prefix + 'T' + s).value) || 0;
+        sizes[s] = v;
+        total += v;
+    });
+    return { sizes, total };
+}
+
+function resetSizeGrid(prefix) {
+    SIZES.forEach(s => {
+        const el = document.getElementById(prefix + 'T' + s);
+        if (el) el.value = '0';
+    });
+    const tt = document.getElementById(prefix + 'TalleTotal');
+    if (tt) tt.textContent = '0';
+}
+
+function sizeCellsHtml(sizes) {
+    return SIZES.map(t => {
+        const v = (sizes && sizes[t]) || 0;
+        return '<td class="sz-val ' + (v > 0 ? 'has' : 'empty') + '">' + v + '</td>';
+    }).join('');
+}
+
+function getCategory(selectId, customId) {
+    const sel = document.getElementById(selectId);
+    if (sel.value === '_OTRO') return (document.getElementById(customId).value || '').toUpperCase().trim();
+    return sel.value;
+}
+
+// ============================================================
+//  MODALS & CONFIRMATIONS
+// ============================================================
+function showConfirmDialog(message, onConfirm) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = '<div class="modal-box" style="max-width:400px;text-align:center;">' +
+        '<p style="color:var(--text);font-size:16px;margin-bottom:20px;">' + escHtml(message) + '</p>' +
+        '<div class="modal-actions" style="justify-content:center;">' +
+        '<button class="btn btn-danger" id="modalYes">Eliminar</button>' +
+        '<button class="btn" style="background:var(--border);color:var(--text);" id="modalNo">Cancelar</button>' +
+        '</div></div>';
+    document.body.appendChild(overlay);
+    overlay.querySelector('#modalYes').onclick = () => { document.body.removeChild(overlay); onConfirm(); };
+    overlay.querySelector('#modalNo').onclick = () => { document.body.removeChild(overlay); };
+    overlay.onclick = e => { if (e.target === overlay) document.body.removeChild(overlay); };
+}
+
+function showEditDialog(title, fields, onSave) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    let html = '<div class="modal-box"><h3>' + escHtml(title) + '</h3>';
+    fields.forEach(f => {
+        html += '<div style="margin-bottom:12px;"><label>' + escHtml(f.label) + '</label>';
+        if (f.type === 'sizes') {
+            html += '<div class="size-grid">';
+            SIZES.forEach(s => {
+                html += '<div class="size-cell"><div class="size-label">' + s + '</div>' +
+                    '<input type="number" id="edit_sz_' + s + '" min="0" value="' + ((f.value && f.value[s]) || 0) + '"></div>';
+            });
+            html += '</div>';
+        } else if (f.type === 'readonly') {
+            html += '<input type="text" value="' + escHtml(String(f.value || '')) + '" disabled style="opacity:0.6;">';
+        } else {
+            html += '<input type="' + (f.type || 'text') + '" id="edit_' + f.key + '" value="' + escHtml(String(f.value || '')) + '">';
+        }
+        html += '</div>';
+    });
+    html += '<div class="modal-actions">' +
+        '<button class="btn" style="background:var(--border);color:var(--text);" id="editCancel">Cancelar</button>' +
+        '<button class="btn btn-primary" id="editSave">Guardar</button></div></div>';
+    overlay.innerHTML = html;
+    document.body.appendChild(overlay);
+    overlay.querySelector('#editSave').onclick = () => {
+        const result = {};
+        fields.forEach(f => {
+            if (f.type === 'sizes') {
+                result.sizes = {};
+                result.qty = 0;
+                SIZES.forEach(s => {
+                    const v = parseInt(document.getElementById('edit_sz_' + s).value) || 0;
+                    result.sizes[s] = v;
+                    result.qty += v;
+                });
+            } else if (f.type !== 'readonly') {
+                const el = document.getElementById('edit_' + f.key);
+                result[f.key] = f.type === 'number' ? (parseInt(el.value) || 0) : el.value;
+            }
+        });
+        document.body.removeChild(overlay);
+        onSave(result);
+    };
+    overlay.querySelector('#editCancel').onclick = () => { document.body.removeChild(overlay); };
+    overlay.onclick = e => { if (e.target === overlay) document.body.removeChild(overlay); };
+}
+
+// ============================================================
+//  CHART HELPERS
+// ============================================================
+function destroyChart(id) {
+    if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+const CHART_DEFAULTS = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#E4E6EB' } } },
+    scales: { x: { ticks: { color: '#8A8D91' } }, y: { ticks: { color: '#8A8D91' } } }
+};
+
+// ============================================================
+//  AUTH
+// ============================================================
+function hashPassword(password) {
+    let hash = 0;
+    const str = password + '_SD_2026';
+    for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash = hash & hash;
+    }
+    return 'sd_' + Math.abs(hash).toString(16);
+}
+
+function unlockApp() {
+    try {
+        sessionStorage.setItem('sd_auth', 'yes');
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainApp').style.display = 'flex';
+        initializeDashboard();
+    } catch (e) { console.error('unlockApp error:', e); }
+}
+
+function initAuth() {
+    try {
+        if (sessionStorage.getItem('sd_auth') === 'yes' && localStorage.getItem('sd_pw')) {
+            unlockApp(); return;
+        }
+        if (!localStorage.getItem('sd_pw')) {
+            document.getElementById('loginTitle').textContent = 'Primera vez';
+            document.getElementById('loginSubtitle').textContent = 'Elegí una contraseña para proteger el dashboard';
+        }
+        document.getElementById('passwordInput').focus();
+    } catch (e) { console.error('initAuth error:', e); }
+}
+
+function attemptLogin() {
+    const pw = document.getElementById('passwordInput').value;
+    const errEl = document.getElementById('loginError');
+    if (!pw) { errEl.textContent = 'Ingresá una contraseña'; errEl.style.display = 'block'; return; }
+    const stored = localStorage.getItem('sd_pw');
+    const hashed = hashPassword(pw);
+    if (!stored) {
+        localStorage.setItem('sd_pw', hashed);
+        errEl.style.display = 'none';
+        unlockApp(); return;
+    }
+    if (hashed === stored) { errEl.style.display = 'none'; unlockApp(); }
+    else {
+        errEl.textContent = 'Contraseña incorrecta';
+        errEl.style.display = 'block';
+        document.getElementById('passwordInput').value = '';
+        document.getElementById('passwordInput').focus();
+    }
+}
+
+function logout() {
+    sessionStorage.removeItem('sd_auth');
+    location.reload();
+}
+
+// ============================================================
+//  MOBILE SIDEBAR
+// ============================================================
+function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('active');
+}
+
+// ============================================================
+//  PERSISTENCE
+// ============================================================
+function saveStateToStorage() { localStorage.setItem('sneakerDiezaState', JSON.stringify(STATE)); }
+function loadStateFromStorage() {
+    const stored = localStorage.getItem('sneakerDiezaState');
+    if (stored) Object.assign(STATE, JSON.parse(stored));
+}
+
+// ============================================================
+//  INITIALIZATION
+// ============================================================
+function initializeDashboard() {
+    loadStateFromStorage();
+    // Initialize dolar if not set
+    if (!STATE.dolarBlue) STATE.dolarBlue = 1350;
+    if (!STATE.dolarCompra) STATE.dolarCompra = 0;
+    if (!STATE.dolarFecha) STATE.dolarFecha = '';
+    setupCategorySelects();
+    buildSizeGrid('stockSizeGrid', 'stock');
+    buildSizeGrid('mayorSizeGrid', 'may');
+    buildSizeGrid('minSizeGrid', 'min');
+    setupTabNavigation();
+    setupForms();
+    loadMetaConfig();
+    updateDolarDisplay();
+    renderAllTabs();
+    // Auto-fetch dolar blue on load
+    fetchDolarBlue();
+}
+
+function setupCategorySelects() {
+    ['stockCategory', 'mayorCategory', 'minCategory'].forEach(buildCategorySelect);
+}
+
+function setupTabNavigation() {
+    const tabsContainer = document.getElementById('tabsContainer');
+    tabsContainer.innerHTML = '';
+    TAB_DEFS.forEach(tab => {
+        const button = document.createElement('button');
+        button.className = 'tab' + (tab.id === 'resumen' ? ' active' : '');
+        button.textContent = tab.label;
+        button.onclick = () => switchTab(tab.id);
+        tabsContainer.appendChild(button);
+    });
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', function() {
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            this.classList.add('active');
+            switchTab(this.dataset.tab);
+            // Close mobile sidebar
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+        });
+    });
+}
+
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    const content = document.getElementById('tab-' + tabId);
+    if (content) content.classList.add('active');
+    const idx = TAB_DEFS.findIndex(t => t.id === tabId);
+    const tabs = document.querySelectorAll('.tab');
+    if (idx >= 0 && idx < tabs.length) tabs[idx].classList.add('active');
+    document.getElementById('pageTitle').textContent = TAB_TITLES[tabId] || 'Dashboard';
+}
+
+function setupForms() {
+    // Stock form
+    document.getElementById('stockForm').onsubmit = e => { e.preventDefault(); addStock(); };
+    document.getElementById('mayorForm').onsubmit = e => { e.preventDefault(); addSalesMayorista(); };
+    document.getElementById('minForm').onsubmit = e => { e.preventDefault(); addSalesMinorista(); };
+    // Enter key on login
+    document.getElementById('passwordInput').onkeydown = e => { if (e.key === 'Enter') attemptLogin(); };
+    // Price auto-calc listeners
+    const mayPU = document.getElementById('mayoristaPriceUnit');
+    if (mayPU) mayPU.addEventListener('input', () => updateSizeTotals('may'));
+    const minPU = document.getElementById('minoristaPriceUnit');
+    if (minPU) minPU.addEventListener('input', () => updateSizeTotals('min'));
+}
+
+// ============================================================
+//  META CONFIG PERSISTENCE
+// ============================================================
+function saveMetaConfig() {
+    STATE.metaConfig = {
+        accessToken: document.getElementById('configAccessToken').value,
+        adAccountId: document.getElementById('configAdAccountId').value,
+        apiVersion: document.getElementById('configApiVersion').value,
+        datePreset: document.getElementById('configDatePreset').value,
+        dateFrom: document.getElementById('configDateFrom').value,
+        dateTo: document.getElementById('configDateTo').value,
+        attributionWindow: document.getElementById('configAttributionWindow').value,
+        brandName: document.getElementById('configBrandName').value,
+        targetRoas: document.getElementById('configTargetRoas').value,
+        markup: document.getElementById('configMarkup').value
+    };
+    saveStateToStorage();
+}
+
+function loadMetaConfig() {
+    const cfg = STATE.metaConfig;
+    if (!cfg) {
+        // Default: set "este mes"
+        applyDatePreset();
+        return;
+    }
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.value = val; };
+    setVal('configAccessToken', cfg.accessToken);
+    setVal('configAdAccountId', cfg.adAccountId);
+    setVal('configApiVersion', cfg.apiVersion);
+    setVal('configDatePreset', cfg.datePreset || 'este-mes');
+    setVal('configDateFrom', cfg.dateFrom);
+    setVal('configDateTo', cfg.dateTo);
+    setVal('configAttributionWindow', cfg.attributionWindow);
+    setVal('configBrandName', cfg.brandName);
+    setVal('configTargetRoas', cfg.targetRoas);
+    setVal('configMarkup', cfg.markup);
+    setVal('configExchangeRate', getDolarBlue());
+    // If no dates were saved, apply the preset
+    if (!cfg.dateFrom || !cfg.dateTo) applyDatePreset();
+}
+
+function applyDatePreset() {
+    const preset = document.getElementById('configDatePreset').value;
+    const fromEl = document.getElementById('configDateFrom');
+    const toEl = document.getElementById('configDateTo');
+    const now = new Date();
+
+    if (preset === 'este-mes') {
+        const first = new Date(now.getFullYear(), now.getMonth(), 1);
+        fromEl.value = first.toISOString().split('T')[0];
+        toEl.value = now.toISOString().split('T')[0];
+        fromEl.disabled = true;
+        toEl.disabled = true;
+    } else if (preset === 'mes-anterior') {
+        const firstPrev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const lastPrev = new Date(now.getFullYear(), now.getMonth(), 0);
+        fromEl.value = firstPrev.toISOString().split('T')[0];
+        toEl.value = lastPrev.toISOString().split('T')[0];
+        fromEl.disabled = true;
+        toEl.disabled = true;
+    } else {
+        // personalizado
+        fromEl.disabled = false;
+        toEl.disabled = false;
+    }
+    saveMetaConfig();
+}
+
+// ============================================================
+//  STOCK CRUD
+// ============================================================
+function addStock() {
+    const category = getCategory('stockCategory', 'stockCategoryCustom');
+    if (!category) { toast('Seleccioná una categoría', 'error'); return; }
+    const colorway = document.getElementById('stockColorway').value.trim();
+    if (!colorway) { toast('Ingresá el colorway', 'error'); return; }
+    const sizeData = readSizes('stock');
+    if (sizeData.total === 0) { toast('Ingresá al menos 1 par', 'error'); return; }
+    STATE.stock.push({
+        id: Date.now(),
+        category, colorway, model: category + ' "' + colorway + '"',
+        sizes: sizeData.sizes, qty: sizeData.total,
+        costUnit: parseInt(document.getElementById('stockCost').value) || 0,
+        supplier: document.getElementById('stockSupplier').value,
+        date: document.getElementById('stockDate').value,
+        notes: document.getElementById('stockNotes').value || ''
+    });
+    saveStateToStorage();
+    document.getElementById('stockForm').reset();
+    resetSizeGrid('stock');
+    const cc = document.getElementById('stockCategoryCustom');
+    if (cc) cc.style.display = 'none';
+    toast('Stock agregado correctamente', 'success');
+    renderStockTab();
+}
+
+function deleteStockEntry(id) {
+    showConfirmDialog('¿Eliminar este registro de stock?', () => {
+        STATE.stock = STATE.stock.filter(s => s.id !== id);
+        saveStateToStorage();
+        renderStockTab();
+        toast('Registro eliminado', 'info');
+    });
+}
+
+function editStockEntry(id) {
+    const item = STATE.stock.find(s => s.id === id);
+    if (!item) return;
+    showEditDialog('Editar Stock', [
+        { key: 'category', label: 'Categoría', value: item.category, type: 'text' },
+        { key: 'colorway', label: 'Colorway', value: item.colorway, type: 'text' },
+        { key: 'sizes', label: 'Talles', value: item.sizes, type: 'sizes' },
+        { key: 'costUnit', label: 'Costo Unitario', value: item.costUnit, type: 'number' },
+        { key: 'supplier', label: 'Proveedor', value: item.supplier, type: 'text' },
+        { key: 'date', label: 'Fecha', value: item.date, type: 'date' }
+    ], result => {
+        Object.assign(item, result);
+        item.model = result.category + ' "' + result.colorway + '"';
+        saveStateToStorage();
+        renderStockTab();
+        toast('Stock actualizado', 'success');
+    });
+}
+
+// ============================================================
+//  SALES CRUD
+// ============================================================
+function addSalesMayorista() {
+    const category = getCategory('mayorCategory', 'mayorCategoryCustom');
+    if (!category) { toast('Seleccioná una categoría', 'error'); return; }
+    const colorway = document.getElementById('mayorColorway').value.trim();
+    if (!colorway) { toast('Ingresá el colorway', 'error'); return; }
+    const sizeData = readSizes('may');
+    if (sizeData.total === 0) { toast('Ingresá al menos 1 par', 'error'); return; }
+    const priceUnit = parseInt(document.getElementById('mayoristaPriceUnit').value) || 0;
+    STATE.salesMay.push({
+        id: Date.now(), category, colorway, model: category + ' "' + colorway + '"',
+        sizes: sizeData.sizes, qty: sizeData.total,
+        priceUnit, priceTotal: priceUnit * sizeData.total,
+        client: document.getElementById('mayoristaClient').value,
+        date: document.getElementById('mayoristaDate').value,
+        notes: document.getElementById('mayoristaNotes').value || ''
+    });
+    saveStateToStorage();
+    document.getElementById('mayorForm').reset();
+    resetSizeGrid('may');
+    const cc = document.getElementById('mayorCategoryCustom');
+    if (cc) cc.style.display = 'none';
+    toast('Venta mayorista registrada', 'success');
+    renderVentasMayoristaTab();
+}
+
+function addSalesMinorista() {
+    const category = getCategory('minCategory', 'minCategoryCustom');
+    if (!category) { toast('Seleccioná una categoría', 'error'); return; }
+    const colorway = document.getElementById('minColorway').value.trim();
+    if (!colorway) { toast('Ingresá el colorway', 'error'); return; }
+    const sizeData = readSizes('min');
+    if (sizeData.total === 0) { toast('Ingresá al menos 1 par', 'error'); return; }
+    const priceUnit = parseInt(document.getElementById('minoristaPriceUnit').value) || 0;
+    STATE.salesMin.push({
+        id: Date.now(), category, colorway, model: category + ' "' + colorway + '"',
+        sizes: sizeData.sizes, qty: sizeData.total,
+        priceUnit, priceTotal: priceUnit * sizeData.total,
+        client: document.getElementById('minoristClient').value,
+        platform: document.getElementById('minoristaPlatform').value,
+        date: document.getElementById('minoristDate').value,
+        notes: document.getElementById('minoristNotes').value || ''
+    });
+    saveStateToStorage();
+    document.getElementById('minForm').reset();
+    resetSizeGrid('min');
+    const cc = document.getElementById('minCategoryCustom');
+    if (cc) cc.style.display = 'none';
+    toast('Venta minorista registrada', 'success');
+    renderVentasMinoristaTab();
+}
+
+function deleteSaleMay(id) {
+    showConfirmDialog('¿Eliminar esta venta mayorista?', () => {
+        STATE.salesMay = STATE.salesMay.filter(s => s.id !== id);
+        saveStateToStorage();
+        renderVentasMayoristaTab();
+        toast('Venta eliminada', 'info');
+    });
+}
+
+function deleteSaleMin(id) {
+    showConfirmDialog('¿Eliminar esta venta minorista?', () => {
+        STATE.salesMin = STATE.salesMin.filter(s => s.id !== id);
+        saveStateToStorage();
+        renderVentasMinoristaTab();
+        toast('Venta eliminada', 'info');
+    });
+}
+
+function editSaleMay(id) {
+    const item = STATE.salesMay.find(s => s.id === id);
+    if (!item) return;
+    showEditDialog('Editar Venta Mayorista', [
+        { key: 'category', label: 'Categoría', value: item.category, type: 'text' },
+        { key: 'colorway', label: 'Colorway', value: item.colorway, type: 'text' },
+        { key: 'sizes', label: 'Talles', value: item.sizes, type: 'sizes' },
+        { key: 'priceUnit', label: 'Precio Unitario', value: item.priceUnit, type: 'number' },
+        { key: 'client', label: 'Cliente', value: item.client, type: 'text' },
+        { key: 'date', label: 'Fecha', value: item.date, type: 'date' }
+    ], result => {
+        Object.assign(item, result);
+        item.model = result.category + ' "' + result.colorway + '"';
+        item.priceTotal = result.priceUnit * result.qty;
+        saveStateToStorage();
+        renderVentasMayoristaTab();
+        toast('Venta actualizada', 'success');
+    });
+}
+
+function editSaleMin(id) {
+    const item = STATE.salesMin.find(s => s.id === id);
+    if (!item) return;
+    showEditDialog('Editar Venta Minorista', [
+        { key: 'category', label: 'Categoría', value: item.category, type: 'text' },
+        { key: 'colorway', label: 'Colorway', value: item.colorway, type: 'text' },
+        { key: 'sizes', label: 'Talles', value: item.sizes, type: 'sizes' },
+        { key: 'priceUnit', label: 'Precio Unitario', value: item.priceUnit, type: 'number' },
+        { key: 'client', label: 'Cliente', value: item.client, type: 'text' },
+        { key: 'platform', label: 'Plataforma', value: item.platform, type: 'text' },
+        { key: 'date', label: 'Fecha', value: item.date, type: 'date' }
+    ], result => {
+        Object.assign(item, result);
+        item.model = result.category + ' "' + result.colorway + '"';
+        item.priceTotal = result.priceUnit * result.qty;
+        saveStateToStorage();
+        renderVentasMinoristaTab();
+        toast('Venta actualizada', 'success');
+    });
+}
+
+// ============================================================
+//  RENDER ALL
+// ============================================================
+function renderAllTabs() {
+    renderResumenTab();
+    renderOverviewTab();
+    renderStockTab();
+    renderVentasMayoristaTab();
+    renderVentasMinoristaTab();
+    renderPLTab();
+    renderProductosTab();
+    renderCampaignsTab();
+    renderCreativosTab();
+    renderVideoTab();
+    renderEstrategiaTab();
+    renderPlaybookTab();
+    renderHistoricoTab();
+    renderBrainTab();
+    updateHeader();
+}
+
+function updateHeader() {
+    // Meta ads spend is in USD
+    const totalInvestUSD = STATE.ads.reduce((s, a) => s + a.spend, 0);
+    // Sales revenue is in ARS
+    const totalRevenueARS = STATE.salesMay.reduce((s, a) => s + a.priceTotal, 0) + STATE.salesMin.reduce((s, a) => s + a.priceTotal, 0);
+    // For ROAS: convert invest USD to ARS to compare apples to apples
+    const totalInvestARS = totalInvestUSD * getDolarBlue();
+    document.getElementById('headerInversion').textContent = fmUSD(totalInvestUSD);
+    document.getElementById('headerRevenue').innerHTML = fmArsToUsd(totalRevenueARS);
+    document.getElementById('headerRoas').textContent = totalInvestARS > 0 ? (totalRevenueARS / totalInvestARS).toFixed(2) : '0.00';
+}
+
+// ============================================================
+//  TAB: RESUMEN
+// ============================================================
+function renderResumenTab() {
+    // Meta spend is in USD, sales are in ARS, COGS (stock cost) is in USD
+    const totalSpendUSD = STATE.ads.reduce((s, a) => s + a.spend, 0);
+    const totalSpendARS = totalSpendUSD * getDolarBlue();
+    const totalRevARS = STATE.salesMay.reduce((s, a) => s + a.priceTotal, 0) + STATE.salesMin.reduce((s, a) => s + a.priceTotal, 0);
+    const totalCOGS_USD = STATE.stock.reduce((s, a) => s + (a.qty * a.costUnit), 0);
+    const totalCOGS_ARS = totalCOGS_USD * getDolarBlue();
+    const gananciaARS = totalRevARS - totalSpendARS - totalCOGS_ARS;
+    const roas = totalSpendARS > 0 ? (totalRevARS / totalSpendARS).toFixed(2) : '0.00';
+
+    document.getElementById('resumenKPIs').innerHTML =
+        kpiCard('Inversión Ads (USD)', fmUSD(totalSpendUSD)) +
+        kpiCard('Inversión Ads (ARS)', fmArsToUsd(totalSpendARS)) +
+        kpiCard('Ingresos (ARS)', fmArsToUsd(totalRevARS)) +
+        kpiCard('ROAS', roas) +
+        kpiCard('COGS (USD)', fmUSD(totalCOGS_USD)) +
+        kpiCard('Ganancia Neta (ARS)', fmArsToUsd(gananciaARS), gananciaARS >= 0 ? 'var(--green)' : 'var(--red)') +
+        kpiCard('Stock Total', fN(STATE.stock.reduce((s, a) => s + a.qty, 0))) +
+        kpiCard('Total Órdenes', fN(STATE.salesMay.length + STATE.salesMin.length));
+
+    // Top models
+    const modelMap = {};
+    STATE.salesMay.concat(STATE.salesMin).forEach(s => {
+        if (!modelMap[s.model]) modelMap[s.model] = { revenue: 0, qty: 0 };
+        modelMap[s.model].revenue += s.priceTotal;
+        modelMap[s.model].qty += s.qty;
+    });
+    const topModels = Object.entries(modelMap).sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 5);
+    document.getElementById('topModelsContainer').innerHTML = topModels.map(([model, d]) =>
+        '<div class="top-model-card"><div class="top-model-name">' + escHtml(model) + '</div>' +
+        '<div class="top-model-stat"><span>Ingresos:</span><span class="top-model-stat-value">' + fmArsToUsd(d.revenue) + '</span></div>' +
+        '<div class="top-model-stat"><span>Unidades:</span><span class="top-model-stat-value">' + fN(d.qty) + '</span></div></div>'
+    ).join('');
+
+    // Charts
+    document.getElementById('resumenCharts').innerHTML =
+        '<div class="chart-container"><h3>Ingresos Top 5 Modelos</h3><div class="chart-wrapper"><canvas id="resumenChart1"></canvas></div></div>' +
+        '<div class="chart-container"><h3>Evolución Mensual</h3><div class="chart-wrapper"><canvas id="resumenChart2"></canvas></div></div>';
+
+    setTimeout(() => {
+        destroyChart('resumenChart1');
+        const ctx1 = document.getElementById('resumenChart1');
+        if (ctx1 && topModels.length) {
+            chartInstances['resumenChart1'] = new Chart(ctx1, {
+                type: 'bar',
+                data: { labels: topModels.map(m => m[0].substring(0, 20)), datasets: [{ label: 'Ingresos (ARS)', data: topModels.map(m => m[1].revenue), backgroundColor: '#31A24C' }] },
+                options: CHART_DEFAULTS
+            });
+        }
+        // Monthly evolution from actual data
+        destroyChart('resumenChart2');
+        const ctx2 = document.getElementById('resumenChart2');
+        if (ctx2) {
+            const monthly = buildMonthlyData();
+            const months = Object.keys(monthly).sort();
+            chartInstances['resumenChart2'] = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: months.map(formatMonthLabel),
+                    datasets: [
+                        { label: 'Ingresos', data: months.map(k => monthly[k].ingresos), borderColor: '#31A24C', tension: 0.4, fill: false },
+                        { label: 'Inversión', data: months.map(k => monthly[k].inversion), borderColor: '#E74C3C', tension: 0.4, fill: false }
+                    ]
+                },
+                options: CHART_DEFAULTS
+            });
+        }
+    }, 100);
+}
+
+function kpiCard(label, value, color) {
+    const style = color ? ' style="color:' + color + '"' : '';
+    return '<div class="kpi-card"><div class="kpi-label">' + label + '</div><div class="kpi-value"' + style + '>' + value + '</div></div>';
+}
+
+// ============================================================
+//  TAB: OVERVIEW
+// ============================================================
+function renderOverviewTab() {
+    // Meta ads data is in USD
+    const s = STATE.ads.reduce((acc, a) => {
+        acc.spend += a.spend; acc.rev += a.revenue; acc.imp += a.impressions;
+        acc.clicks += a.clicks; acc.conv += a.conversions; return acc;
+    }, { spend: 0, rev: 0, imp: 0, clicks: 0, conv: 0 });
+    const revARS = STATE.salesMay.reduce((sum, a) => sum + a.priceTotal, 0) + STATE.salesMin.reduce((sum, a) => sum + a.priceTotal, 0);
+    const spendARS = s.spend * getDolarBlue();
+
+    document.getElementById('overviewKPIs').innerHTML =
+        kpiCard('Gasto Total (USD)', fmUSD(s.spend)) +
+        kpiCard('Gasto Total (ARS)', fmArsToUsd(spendARS)) +
+        kpiCard('Ingresos (ARS)', fmArsToUsd(revARS)) +
+        kpiCard('ROAS', spendARS > 0 ? (revARS / spendARS).toFixed(2) : '0.00') +
+        kpiCard('Impresiones', fN(s.imp)) +
+        kpiCard('Clicks', fN(s.clicks)) +
+        kpiCard('CTR', s.imp > 0 ? ((s.clicks / s.imp) * 100).toFixed(2) + '%' : '0.00%') +
+        kpiCard('CPM (USD)', s.imp > 0 ? fmUSD(s.spend / (s.imp / 1000)) : '0') +
+        kpiCard('CPC (USD)', s.clicks > 0 ? fmUSD(s.spend / s.clicks) : '0') +
+        kpiCard('Conversiones', fN(s.conv)) +
+        kpiCard('Frecuencia', '1.2') +
+        kpiCard('Campañas', fN(STATE.campaigns.length)) +
+        kpiCard('Anuncios', fN(STATE.ads.length));
+}
+
+// ============================================================
+//  TAB: STOCK
+// ============================================================
+function renderStockTab() {
+    const searchTerm = (document.getElementById('stockSearch')?.value || '').toLowerCase();
+    const filtered = searchTerm
+        ? STATE.stock.filter(s => (s.category + s.colorway + s.supplier + s.date).toLowerCase().includes(searchTerm))
+        : STATE.stock;
+
+    // History table — stock costs are in USD
+    document.getElementById('stockTableBody').innerHTML = filtered.map(s => {
+        const costUSD = s.costUnit || 0;
+        const totalUSD = (s.qty || 0) * costUSD;
+        const totalARS = totalUSD * getDolarBlue();
+        return '<tr><td>' + (s.date || '-') + '</td><td>' + escHtml(s.category || '') + '</td><td>' + escHtml(s.colorway || '') + '</td>' +
+        sizeCellsHtml(s.sizes) +
+        '<td style="font-weight:700;color:var(--primary)">' + (s.qty || 0) + '</td>' +
+        '<td>' + fmUSD(costUSD) + '</td>' +
+        '<td>' + fmUSD(totalUSD) + '</td>' +
+        '<td>' + fmArsToUsd(totalARS) + '</td>' +
+        '<td>' + escHtml(s.supplier || '') + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn btn-primary btn-icon" onclick="editStockEntry(' + s.id + ')">&#9998;</button> ' +
+        '<button class="btn btn-danger btn-icon" onclick="deleteStockEntry(' + s.id + ')">&#128465;</button></td></tr>';
+    }).join('');
+
+    // Aggregate
+    const agg = {};
+    const sizeTotals = {};
+    SIZES.forEach(t => sizeTotals[t] = 0);
+    STATE.stock.forEach(s => {
+        const cat = s.category || 'Sin categoría';
+        const cw = s.colorway || 'Sin colorway';
+        if (!agg[cat]) agg[cat] = {};
+        if (!agg[cat][cw]) agg[cat][cw] = { sizes: {}, total: 0, cost: 0 };
+        const entry = agg[cat][cw];
+        SIZES.forEach(t => {
+            const v = (s.sizes && s.sizes[t]) || 0;
+            entry.sizes[t] = (entry.sizes[t] || 0) + v;
+            sizeTotals[t] += v;
+        });
+        entry.total += s.qty || 0;
+        entry.cost += (s.qty || 0) * (s.costUnit || 0);
+    });
+
+    // Desglose
+    let desgloseHtml = '';
+    Object.keys(agg).sort().forEach(cat => {
+        desgloseHtml += '<div class="section-card" style="margin-bottom:16px;"><h3 style="color:var(--primary);margin-bottom:12px;">' + escHtml(cat) + '</h3>';
+        desgloseHtml += '<div class="table-container"><table><thead><tr><th>Colorway</th>';
+        SIZES.forEach(t => desgloseHtml += '<th style="text-align:center">' + t + '</th>');
+        desgloseHtml += '<th style="text-align:center">Total</th></tr></thead><tbody>';
+        let catTotal = {};
+        SIZES.forEach(t => catTotal[t] = 0);
+        let catGrand = 0;
+        Object.keys(agg[cat]).sort().forEach(cw => {
+            const d = agg[cat][cw];
+            desgloseHtml += '<tr><td style="font-weight:600">' + escHtml(cw) + '</td>';
+            SIZES.forEach(t => {
+                const v = d.sizes[t] || 0;
+                catTotal[t] += v;
+                desgloseHtml += '<td class="sz-val ' + (v > 0 ? 'has' : 'empty') + '">' + v + '</td>';
+            });
+            catGrand += d.total;
+            desgloseHtml += '<td style="text-align:center;font-weight:700;color:var(--primary)">' + d.total + '</td></tr>';
+        });
+        desgloseHtml += '<tr style="border-top:2px solid var(--border);font-weight:700;background:var(--bg)"><td>SUBTOTAL</td>';
+        SIZES.forEach(t => desgloseHtml += '<td style="text-align:center;color:var(--primary)">' + catTotal[t] + '</td>');
+        desgloseHtml += '<td style="text-align:center;color:var(--primary)">' + catGrand + '</td></tr>';
+        desgloseHtml += '</tbody></table></div></div>';
+    });
+    document.getElementById('stockDesglose').innerHTML = desgloseHtml;
+
+    // Summary table
+    const soldMap = {};
+    STATE.salesMay.concat(STATE.salesMin).forEach(s => { soldMap[s.model] = (soldMap[s.model] || 0) + (s.qty || 0); });
+    let summaryHtml = '';
+    Object.keys(agg).sort().forEach(cat => {
+        Object.keys(agg[cat]).sort().forEach(cw => {
+            const d = agg[cat][cw];
+            const key = cat + ' "' + cw + '"';
+            const sold = soldMap[key] || 0;
+            const avail = d.total - sold;
+            const statusColor = avail <= 0 ? 'red' : (avail <= 5 ? 'orange' : 'green');
+            const statusText = avail <= 0 ? 'Agotado' : (avail <= 5 ? 'Bajo' : 'En stock');
+            summaryHtml += '<tr><td>' + escHtml(cat) + '</td><td style="font-weight:600">' + escHtml(cw) + '</td>';
+            SIZES.forEach(t => {
+                const v = d.sizes[t] || 0;
+                summaryHtml += '<td class="sz-val ' + (v > 0 ? 'has' : 'empty') + '">' + v + '</td>';
+            });
+            summaryHtml += '<td style="font-weight:700">' + d.total + '</td><td>' + sold + '</td>' +
+                '<td style="font-weight:700;color:var(--' + statusColor + ')">' + avail + '</td>' +
+                '<td><span class="stock-dot ' + statusColor + '"></span>' + statusText + '</td></tr>';
+        });
+    });
+    document.getElementById('stockSummaryBody').innerHTML = summaryHtml;
+
+    // KPIs
+    const totalQty = STATE.stock.reduce((s, x) => s + (x.qty || 0), 0);
+    const totalValue = STATE.stock.reduce((s, x) => s + (x.qty || 0) * (x.costUnit || 0), 0);
+    let topSize = '-', topSizeQty = 0;
+    SIZES.forEach(t => { if (sizeTotals[t] > topSizeQty) { topSizeQty = sizeTotals[t]; topSize = t; } });
+    document.getElementById('stockKPIs').innerHTML =
+        kpiCard('Total Pares', fN(totalQty)) +
+        kpiCard('Valor Total (USD)', fmUSD(totalValue)) +
+        kpiCard('Valor Total (ARS)', fmArsToUsd(totalValue * getDolarBlue())) +
+        kpiCard('Categorías', fN(Object.keys(agg).length)) +
+        kpiCard('Modelos (Colorways)', fN(Object.values(agg).reduce((s, c) => s + Object.keys(c).length, 0))) +
+        kpiCard('Talle Más Stock', topSize + ' (' + topSizeQty + ')');
+}
+
+// ============================================================
+//  TAB: VENTAS MAYORISTA
+// ============================================================
+function renderVentasMayoristaTab() {
+    const searchTerm = (document.getElementById('maySearch')?.value || '').toLowerCase();
+    let filtered = filterByDate(STATE.salesMay, 'may');
+    if (searchTerm) filtered = filtered.filter(s => (s.category + s.colorway + s.client + s.date).toLowerCase().includes(searchTerm));
+
+    document.getElementById('mayTableBody').innerHTML = filtered.map(s =>
+        '<tr><td>' + (s.date || '-') + '</td><td>' + escHtml(s.category || '') + '</td><td>' + escHtml(s.colorway || '') + '</td>' +
+        sizeCellsHtml(s.sizes) +
+        '<td style="font-weight:700;color:var(--primary)">' + (s.qty || 0) + '</td>' +
+        '<td>' + fmArsToUsd(s.priceUnit) + '</td><td style="font-weight:700;color:var(--green)">' + fmArsToUsd(s.priceTotal) + '</td>' +
+        '<td>' + escHtml(s.client || '') + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn btn-primary btn-icon" onclick="editSaleMay(' + s.id + ')">&#9998;</button> ' +
+        '<button class="btn btn-danger btn-icon" onclick="deleteSaleMay(' + s.id + ')">&#128465;</button></td></tr>'
+    ).join('');
+
+    const totalRev = STATE.salesMay.reduce((s, a) => s + a.priceTotal, 0);
+    const avg = STATE.salesMay.length > 0 ? totalRev / STATE.salesMay.length : 0;
+    const topModel = getTopModel(STATE.salesMay);
+    document.getElementById('mayoristKPIs').innerHTML =
+        kpiCard('Ingresos Totales', fmArsToUsd(totalRev)) +
+        kpiCard('Total Órdenes', fN(STATE.salesMay.length)) +
+        kpiCard('Ticket Promedio', fmArsToUsd(avg)) +
+        kpiCard('Top Modelo', topModel.substring(0, 22));
+
+    destroyChart('mayChart1');
+    setTimeout(() => {
+        const mr = groupRevenue(STATE.salesMay);
+        const ctx = document.getElementById('mayChart1');
+        if (ctx && Object.keys(mr).length) {
+            chartInstances['mayChart1'] = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: Object.keys(mr).map(m => m.substring(0, 15)), datasets: [{ label: 'Ingresos (ARS)', data: Object.values(mr), backgroundColor: '#1877F2' }] },
+                options: CHART_DEFAULTS
+            });
+        }
+    }, 100);
+}
+
+// ============================================================
+//  TAB: VENTAS MINORISTA
+// ============================================================
+function renderVentasMinoristaTab() {
+    const searchTerm = (document.getElementById('minSearch')?.value || '').toLowerCase();
+    let filtered = filterByDate(STATE.salesMin, 'min');
+    if (searchTerm) filtered = filtered.filter(s => (s.category + s.colorway + s.client + s.date + s.platform).toLowerCase().includes(searchTerm));
+
+    document.getElementById('minTableBody').innerHTML = filtered.map(s =>
+        '<tr><td>' + (s.date || '-') + '</td><td>' + escHtml(s.category || '') + '</td><td>' + escHtml(s.colorway || '') + '</td>' +
+        sizeCellsHtml(s.sizes) +
+        '<td style="font-weight:700;color:var(--primary)">' + (s.qty || 0) + '</td>' +
+        '<td>' + fmArsToUsd(s.priceUnit) + '</td><td style="font-weight:700;color:var(--green)">' + fmArsToUsd(s.priceTotal) + '</td>' +
+        '<td>' + escHtml(s.client || '') + '</td><td>' + escHtml(s.platform || '') + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn btn-primary btn-icon" onclick="editSaleMin(' + s.id + ')">&#9998;</button> ' +
+        '<button class="btn btn-danger btn-icon" onclick="deleteSaleMin(' + s.id + ')">&#128465;</button></td></tr>'
+    ).join('');
+
+    const totalRev = STATE.salesMin.reduce((s, a) => s + a.priceTotal, 0);
+    const avg = STATE.salesMin.length > 0 ? totalRev / STATE.salesMin.length : 0;
+    const topModel = getTopModel(STATE.salesMin);
+    document.getElementById('minoristKPIs').innerHTML =
+        kpiCard('Ingresos Totales', fmArsToUsd(totalRev)) +
+        kpiCard('Total Órdenes', fN(STATE.salesMin.length)) +
+        kpiCard('Ticket Promedio', fmArsToUsd(avg)) +
+        kpiCard('Top Modelo', topModel.substring(0, 22));
+
+    destroyChart('minChart1');
+    setTimeout(() => {
+        const mr = groupRevenue(STATE.salesMin);
+        const ctx = document.getElementById('minChart1');
+        if (ctx && Object.keys(mr).length) {
+            chartInstances['minChart1'] = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: Object.keys(mr).map(m => m.substring(0, 15)), datasets: [{ label: 'Ingresos (ARS)', data: Object.values(mr), backgroundColor: '#7C4DFF' }] },
+                options: CHART_DEFAULTS
+            });
+        }
+    }, 100);
+}
+
+function getTopModel(sales) {
+    const map = {};
+    sales.forEach(s => { map[s.model] = (map[s.model] || 0) + s.priceTotal; });
+    const entries = Object.entries(map);
+    return entries.length ? entries.sort((a, b) => b[1] - a[1])[0][0] : '-';
+}
+
+function groupRevenue(sales) {
+    const map = {};
+    sales.forEach(s => { map[s.model] = (map[s.model] || 0) + s.priceTotal; });
+    return map;
+}
+
+// ============================================================
+//  TAB: P&L
+// ============================================================
+// Default currencies for P&L fields (user can toggle each one)
+const PNL_CURRENCY_DEFAULTS = {
+    ventasMay: 'ARS', ventasMin: 'ARS', ventasRandom: 'ARS',
+    cogs: 'USD',
+    luz: 'ARS', gas: 'ARS', municipal: 'ARS', expensas: 'ARS',
+    facebookAds: 'USD', agenciaPublicitaria: 'USD',
+    it: 'ARS', operaciones: 'ARS', atencionCliente: 'ARS', rrhh: 'ARS',
+    administracion: 'ARS', legalesContaduria: 'ARS', gastosExtras: 'ARS'
+};
+
+function getPnlCurrency(key) {
+    if (!STATE.pnl._currencies) STATE.pnl._currencies = {};
+    return STATE.pnl._currencies[key] || PNL_CURRENCY_DEFAULTS[key] || 'ARS';
+}
+
+function togglePnlCurrency(key) {
+    if (!STATE.pnl._currencies) STATE.pnl._currencies = {};
+    const cur = getPnlCurrency(key);
+    STATE.pnl._currencies[key] = cur === 'ARS' ? 'USD' : 'ARS';
+    const btn = document.getElementById('pnlCur_' + key);
+    if (btn) {
+        btn.textContent = STATE.pnl._currencies[key];
+        btn.className = 'pnl-currency-btn ' + STATE.pnl._currencies[key].toLowerCase();
+    }
+    savePL();
+}
+
+function renderPLTab() {
+    const p = STATE.pnl;
+    // Field with currency toggle button
+    const pnlField = (label, key, step, showCurrency) => {
+        const cur = getPnlCurrency(key);
+        const curBtn = showCurrency !== false
+            ? '<button class="pnl-currency-btn ' + cur.toLowerCase() + '" id="pnlCur_' + key + '" onclick="togglePnlCurrency(\'' + key + '\')">' + cur + '</button>'
+            : '';
+        return '<div class="pnl-row"><div class="pnl-label">' + label + '</div>' +
+            '<div class="pnl-input-group">' + curBtn +
+            '<input type="number" class="pnl-input" id="pnl_' + key + '" value="' + (p[key] || 0) + '"' +
+            (step ? ' step="' + step + '"' : '') + ' onchange="savePL()"></div></div>';
+    };
+    // Field without currency (orders, percentages)
+    const pnlFieldPlain = (label, key, step) =>
+        '<div class="pnl-row"><div class="pnl-label">' + label + '</div>' +
+        '<div class="pnl-input-group">' +
+        '<input type="number" class="pnl-input" id="pnl_' + key + '" value="' + (p[key] || 0) + '"' +
+        (step ? ' step="' + step + '"' : '') + ' onchange="savePL()"></div></div>';
+    const pnlTotal = (label, id) =>
+        '<div class="pnl-row total"><div class="pnl-label">' + label + '</div><div class="pnl-value" id="' + id + '">0</div></div>';
+    const pnlSub = (label, id) =>
+        '<div class="pnl-row"><div class="pnl-label sub">' + label + '</div><div class="pnl-value" id="' + id + '">0</div></div>';
+
+    document.getElementById('pnlContainer').innerHTML =
+        '<div class="pnl-section"><div class="pnl-section-header">VENTAS</div>' +
+        pnlFieldPlain('Mayorista - Órdenes', 'ordersMay') +
+        pnlField('Mayorista - Ventas', 'ventasMay') +
+        pnlFieldPlain('Minorista - Órdenes', 'ordersMin') +
+        pnlField('Minorista - Ventas', 'ventasMin') +
+        pnlField('Otras Ventas', 'ventasRandom') +
+        pnlTotal('Ventas Total (ARS)', 'pnl_ventasTotal') +
+        pnlSub('Ticket Promedio Mayorista', 'pnl_ticketMay') +
+        pnlSub('Ticket Promedio Minorista', 'pnl_ticketMin') + '</div>' +
+
+        '<div class="pnl-section"><div class="pnl-section-header">IMPUESTOS</div>' +
+        pnlFieldPlain('IIBB (%)', 'iibb', '0.1') +
+        pnlFieldPlain('IDC (%)', 'idc', '0.1') +
+        pnlFieldPlain('IVA (%)', 'iva', '0.1') +
+        pnlTotal('Ventas Netas (ARS)', 'pnl_ventasNetas') + '</div>' +
+
+        '<div class="pnl-section"><div class="pnl-section-header">COSTO DE BIENES VENDIDOS</div>' +
+        pnlField('COGS', 'cogs') +
+        pnlTotal('Margen Bruto (ARS)', 'pnl_margenBruto') + '</div>' +
+
+        '<div class="pnl-section"><div class="pnl-section-header">GASTOS VARIABLES</div>' +
+        pnlField('Luz', 'luz') + pnlField('Gas', 'gas') +
+        pnlField('Municipal', 'municipal') + pnlField('Expensas', 'expensas') +
+        pnlTotal('CM2 (ARS)', 'pnl_cm2') + '</div>' +
+
+        '<div class="pnl-section"><div class="pnl-section-header">MARKETING</div>' +
+        pnlField('Facebook Ads', 'facebookAds') +
+        pnlFieldPlain('Comisión TC (% s/ FB Ads)', 'comisionTC', '0.1') +
+        pnlSub('= Comisión TC', 'pnl_comisionTCval') +
+        pnlField('Agencia Publicitaria', 'agenciaPublicitaria') +
+        pnlTotal('CM3 (ARS)', 'pnl_cm3') + '</div>' +
+
+        '<div class="pnl-section"><div class="pnl-section-header">GASTOS ESTRUCTURA</div>' +
+        pnlField('IT', 'it') + pnlField('Operaciones', 'operaciones') +
+        pnlField('Atención al Cliente', 'atencionCliente') + pnlField('RRHH', 'rrhh') +
+        pnlField('Administración', 'administracion') + pnlField('Legales & Contaduría', 'legalesContaduria') +
+        pnlField('Gastos Extras', 'gastosExtras') +
+        pnlTotal('Utilidad Neta (ARS)', 'pnl_utilidadNeta') + '</div>';
+
+    calculatePL();
+}
+
+function pnlVal(id) { return parseFloat(document.getElementById('pnl_' + id).value) || 0; }
+
+// Convert a P&L field value to ARS based on its currency setting
+function pnlArs(key) {
+    const val = pnlVal(key);
+    return getPnlCurrency(key) === 'USD' ? val * getDolarBlue() : val;
+}
+
+function calculatePL() {
+    const vM = pnlArs('ventasMay'), vMi = pnlArs('ventasMin'), vR = pnlArs('ventasRandom');
+    const oM = pnlVal('ordersMay'), oMi = pnlVal('ordersMin');
+    const total = vM + vMi + vR;
+    const tax = total * ((pnlVal('iibb') + pnlVal('idc') + pnlVal('iva')) / 100);
+    const netas = total - tax;
+    const bruto = netas - pnlArs('cogs');
+    const gv = pnlArs('luz') + pnlArs('gas') + pnlArs('municipal') + pnlArs('expensas');
+    const cm2 = bruto - gv;
+    const fbAdsArs = pnlArs('facebookAds');
+    const comisionTC = fbAdsArs * pnlVal('comisionTC') / 100;
+    document.getElementById('pnl_comisionTCval').innerHTML = fmArsToUsd(comisionTC);
+    const mkt = fbAdsArs + comisionTC + pnlArs('agenciaPublicitaria');
+    const cm3 = cm2 - mkt;
+    const ge = pnlArs('it') + pnlArs('operaciones') + pnlArs('atencionCliente') + pnlArs('rrhh') + pnlArs('administracion') + pnlArs('legalesContaduria') + pnlArs('gastosExtras');
+    const util = cm3 - ge;
+
+    document.getElementById('pnl_ventasTotal').innerHTML = fmArsToUsd(total);
+    document.getElementById('pnl_ticketMay').innerHTML = oM > 0 ? fmArsToUsd(vM / oM) : '0';
+    document.getElementById('pnl_ticketMin').innerHTML = oMi > 0 ? fmArsToUsd(vMi / oMi) : '0';
+    document.getElementById('pnl_ventasNetas').innerHTML = fmArsToUsd(netas);
+    document.getElementById('pnl_margenBruto').innerHTML = fmArsToUsd(bruto);
+    document.getElementById('pnl_cm2').innerHTML = fmArsToUsd(cm2);
+    document.getElementById('pnl_cm3').innerHTML = fmArsToUsd(cm3);
+    document.getElementById('pnl_utilidadNeta').innerHTML = fmArsToUsd(util);
+}
+
+function savePL() {
+    const keys = ['ordersMay','ordersMin','ventasMay','ventasMin','ventasRandom','iibb','idc','iva','cogs','luz','gas','municipal','expensas','facebookAds','comisionTC','agenciaPublicitaria','it','operaciones','atencionCliente','rrhh','administracion','legalesContaduria','gastosExtras'];
+    keys.forEach(k => { STATE.pnl[k] = parseFloat(document.getElementById('pnl_' + k).value) || 0; });
+    // Save currency selections
+    if (!STATE.pnl._currencies) STATE.pnl._currencies = {};
+    saveStateToStorage();
+    calculatePL();
+}
+
+// ============================================================
+//  TAB: PRODUCTOS
+// ============================================================
+function renderProductosTab() {
+    const products = {};
+    const ensure = m => { if (!products[m]) products[m] = { adSpend: 0, revMay: 0, revMin: 0, units: 0, stock: 0, cost: 0 }; };
+    STATE.ads.forEach(a => { ensure(a.model); products[a.model].adSpend += a.spend; });
+    STATE.salesMay.forEach(s => { ensure(s.model); products[s.model].revMay += s.priceTotal; products[s.model].units += s.qty; });
+    STATE.salesMin.forEach(s => { ensure(s.model); products[s.model].revMin += s.priceTotal; products[s.model].units += s.qty; });
+    STATE.stock.forEach(s => { ensure(s.model); products[s.model].stock += s.qty; products[s.model].cost += s.qty * s.costUnit; });
+
+    document.getElementById('productosTableBody').innerHTML = Object.entries(products).map(([model, p]) => {
+        const totalRev = p.revMay + p.revMin;
+        const roas = p.adSpend > 0 ? totalRev / p.adSpend : 0;
+        const cps = p.units > 0 ? p.adSpend / p.units : 0;
+        const avgPrice = p.units > 0 ? totalRev / p.units : 0;
+        const avgCost = (p.stock + p.units) > 0 ? p.cost / (p.stock + p.units) : 0;
+        const profit = avgPrice - avgCost;
+        const status = roas >= 3.5 ? '&#x1F7E2; Rentable' : (roas >= 1.75 ? '&#x1F7E1; Ajustar' : '&#128308; No Rentable');
+        return '<tr><td>' + escHtml(model) + '</td><td>' + fmUsdArs(p.adSpend) + '</td><td>' + fmArsToUsd(p.revMay) + '</td><td>' + fmArsToUsd(p.revMin) + '</td>' +
+            '<td>' + fmArsToUsd(totalRev) + '</td><td>' + p.units + '</td><td>' + p.stock + '</td>' +
+            '<td>' + roas.toFixed(2) + '</td><td>' + fmUsdArs(cps) + '</td><td>' + fmArsToUsd(profit) + '</td><td>' + status + '</td></tr>';
+    }).join('');
+
+    document.getElementById('productosCharts').innerHTML =
+        '<div class="chart-container"><h3>Gasto vs Ingresos por Modelo</h3><div class="chart-wrapper"><canvas id="productosChart1"></canvas></div></div>' +
+        '<div class="chart-container"><h3>ROAS por Modelo</h3><div class="chart-wrapper"><canvas id="productosChart2"></canvas></div></div>';
+
+    setTimeout(() => {
+        const top = Object.entries(products).sort((a, b) => (b[1].revMay + b[1].revMin) - (a[1].revMay + a[1].revMin)).slice(0, 10);
+        destroyChart('productosChart1');
+        const c1 = document.getElementById('productosChart1');
+        if (c1 && top.length) {
+            chartInstances['productosChart1'] = new Chart(c1, {
+                type: 'bar',
+                data: { labels: top.map(t => t[0].substring(0, 15)), datasets: [
+                    { label: 'Gasto', data: top.map(t => t[1].adSpend), backgroundColor: '#E74C3C' },
+                    { label: 'Ingresos', data: top.map(t => t[1].revMay + t[1].revMin), backgroundColor: '#31A24C' }
+                ] },
+                options: CHART_DEFAULTS
+            });
+        }
+        destroyChart('productosChart2');
+        const c2 = document.getElementById('productosChart2');
+        if (c2 && top.length) {
+            chartInstances['productosChart2'] = new Chart(c2, {
+                type: 'bar',
+                data: { labels: top.map(t => t[0].substring(0, 15)), datasets: [{ label: 'ROAS', data: top.map(t => t[1].adSpend > 0 ? (t[1].revMay + t[1].revMin) / t[1].adSpend : 0), backgroundColor: '#1877F2' }] },
+                options: CHART_DEFAULTS
+            });
+        }
+    }, 100);
+}
+
+// ============================================================
+//  SCORING
+// ============================================================
+function scoreAd(ad) {
+    let pts = 0;
+    pts += Math.min(20, (parseFloat(ad.ctr) / 2) * 20);
+    if (ad.costPerMsg > 0) {
+        const avg = STATE.ads.filter(a => a.costPerMsg > 0).reduce((s, a) => s + a.costPerMsg, 0) / Math.max(1, STATE.ads.filter(a => a.costPerMsg > 0).length);
+        if (avg > 0) pts += Math.min(30, (avg / ad.costPerMsg) * 15);
+    }
+    if (ad.msgStarted > 0) {
+        const avg = STATE.ads.reduce((s, a) => s + (a.msgStarted || 0), 0) / Math.max(1, STATE.ads.length);
+        if (avg > 0) pts += Math.min(15, (ad.msgStarted / avg) * 7.5);
+    }
+    if (ad.frequency <= 2) pts += 10; else if (ad.frequency <= 3) pts += 5; else if (ad.frequency <= 4) pts += 2;
+    if (ad.qualityRanking === 'ABOVE_AVERAGE') pts += 10; else if (ad.qualityRanking === 'AVERAGE') pts += 5;
+    const avgCPM = STATE.ads.length > 0 ? STATE.ads.reduce((s, a) => s + a.cpm, 0) / STATE.ads.length : 1;
+    if (ad.cpm > 0) pts += Math.min(15, (avgCPM / ad.cpm) * 7.5);
+    return Math.round(Math.min(100, pts));
+}
+
+function getAdAction(ad) {
+    const s = scoreAd(ad);
+    const avgCPM = STATE.ads.filter(a => a.costPerMsg > 0).reduce((sum, a) => sum + a.costPerMsg, 0) / Math.max(1, STATE.ads.filter(a => a.costPerMsg > 0).length);
+    if (s >= 70 && ad.costPerMsg > 0 && ad.costPerMsg < avgCPM * 0.8) return 'scale';
+    if (s >= 50) return 'iterate';
+    if (s < 30) return 'pause';
+    return 'test';
+}
+
+function extractModelName(name) {
+    return name ? name.replace(/\s*[-–]\s*(Conversiones|Retargeting|Prospecting|CBO|ABO|Test|Copy|V\d|Var)\s*.*/i, '').trim() : name;
+}
+
+// ============================================================
+//  TAB: CAMPAIGNS
+// ============================================================
+function renderCampaignsTab() {
+    const campMap = {};
+    STATE.ads.forEach(ad => {
+        const cid = ad.campaignId || ad.campaignName || 'General';
+        if (!campMap[cid]) campMap[cid] = { name: ad.campaignName || cid, spend: 0, imp: 0, clicks: 0, reach: 0, msg: 0, freq: 0, count: 0 };
+        const c = campMap[cid];
+        c.spend += ad.spend || 0; c.imp += ad.impressions || 0; c.clicks += ad.clicks || 0;
+        c.reach += ad.reach || 0; c.msg += ad.msgStarted || 0; c.freq += ad.frequency || 0; c.count++;
+    });
+    document.getElementById('campaignsTableBody').innerHTML = Object.values(campMap).sort((a, b) => b.spend - a.spend).map(c => {
+        const cpm = c.msg > 0 ? fmUsdArs(c.spend / c.msg) : '-';
+        const ctr = c.imp > 0 ? (c.clicks / c.imp * 100).toFixed(2) : '0';
+        return '<tr><td>' + escHtml(c.name) + '</td><td>' + fmUsdArs(c.spend) + '</td><td style="color:var(--green);font-weight:600">' + c.msg +
+            '</td><td style="font-weight:600">' + cpm + '</td><td>' + ctr + '%</td><td>' + (c.imp > 0 ? fmUsdArs(c.spend / c.imp * 1000) : '0') +
+            '</td><td>' + fN(c.reach) + '</td><td>' + (c.count > 0 ? (c.freq / c.count).toFixed(1) : '0') + '</td><td>' + c.count + '</td></tr>';
+    }).join('');
+}
+
+// ============================================================
+//  TAB: CREATIVOS
+// ============================================================
+function renderCreativosTab() {
+    if (!STATE.ads.length) {
+        document.getElementById('creativosGrid').innerHTML = '<div class="kpi-card" style="text-align:center;padding:40px;grid-column:1/-1;"><p style="color:var(--text2)">Cargá datos de Meta API o usá Demo para ver creativos.</p></div>';
+        document.getElementById('creativosKpis').innerHTML = '';
+        return;
+    }
+    const sorted = STATE.ads.slice().sort((a, b) => scoreAd(b) - scoreAd(a));
+    const scalable = sorted.filter(a => getAdAction(a) === 'scale').length;
+    const pausable = sorted.filter(a => getAdAction(a) === 'pause').length;
+    const totalMsgs = sorted.reduce((s, a) => s + (a.msgStarted || 0), 0);
+    const avgCostMsg = totalMsgs > 0 ? sorted.reduce((s, a) => s + a.spend, 0) / totalMsgs : 0;
+    const avgCtr = (sorted.reduce((s, a) => s + parseFloat(a.ctr || 0), 0) / sorted.length).toFixed(2);
+
+    document.getElementById('creativosKpis').innerHTML =
+        kpiCard('Total Ads', fN(sorted.length)) +
+        kpiCard('Conversaciones', fN(totalMsgs), 'var(--green)') +
+        kpiCard('$/Conversación (USD)', fmUsdArs(avgCostMsg), 'var(--primary)') +
+        kpiCard('CTR Promedio', avgCtr + '%') +
+        kpiCard('Para Escalar', fN(scalable), 'var(--green)') +
+        kpiCard('Para Pausar', fN(pausable), 'var(--red)');
+
+    const actionColors = { scale: 'var(--green)', iterate: 'var(--orange)', pause: 'var(--red)', test: 'var(--primary)' };
+    const actionLabels = { scale: 'ESCALAR', iterate: 'ITERAR', pause: 'PAUSAR', test: 'TESTEAR' };
+
+    document.getElementById('creativosGrid').innerHTML = sorted.map((ad, idx) => {
+        const s = scoreAd(ad);
+        const action = getAdAction(ad);
+        const sColor = s >= 65 ? 'var(--green)' : s >= 40 ? 'var(--orange)' : 'var(--red)';
+        return '<div class="creativo-card">' +
+            '<div class="creativo-header" style="background:linear-gradient(135deg,' + actionColors[action] + '22,var(--card));">' +
+            '<span class="badge" style="background:' + sColor + '">#' + (idx + 1) + '</span>' +
+            '<span class="badge" style="background:' + actionColors[action] + '">' + actionLabels[action] + '</span></div>' +
+            '<div class="creativo-body">' +
+            '<div class="creativo-name">' + escHtml(ad.name) + '</div>' +
+            '<div class="creativo-sub">' + escHtml(ad.campaignName || '') + '</div>' +
+            '<div class="stat-grid stat-grid-4">' +
+            miniStat(ad.msgStarted || 0, 'Mensajes', ad.msgStarted > 0 ? 'var(--green)' : '') +
+            miniStat(ad.costPerMsg > 0 ? fmUsdArs(ad.costPerMsg) : '-', '$/Mensaje') +
+            miniStat(ad.ctr + '%', 'CTR') +
+            miniStat(fmUsdArs(ad.spend), 'Inversión') + '</div>' +
+            '<div class="stat-grid stat-grid-4">' +
+            miniStat(fN(ad.reach), 'Alcance') +
+            miniStat(fN(ad.impressions), 'Impresiones') +
+            miniStat(ad.newFollowers || 0, 'Seguidores') +
+            miniStat(ad.profileVisits || 0, 'Visitas') + '</div>' +
+            '<div class="stat-grid stat-grid-3">' +
+            miniStat(ad.hookRate + '%', 'Hook', parseFloat(ad.hookRate) >= 25 ? 'var(--green)' : 'var(--orange)') +
+            miniStat(ad.holdRate + '%', 'Hold', parseFloat(ad.holdRate) >= 40 ? 'var(--green)' : 'var(--orange)') +
+            miniStat(ad.frequency.toFixed(1), 'Freq', ad.frequency > 3 ? 'var(--red)' : '') + '</div>' +
+            '<div class="score-bar"><div class="score-bar-track"><div class="score-bar-fill" style="width:' + s + '%;background:' + sColor + ';"></div></div>' +
+            '<span class="score-bar-num" style="color:' + sColor + '">' + s + '/100</span></div></div></div>';
+    }).join('');
+}
+
+function miniStat(val, label, color) {
+    return '<div class="stat-mini"><div class="stat-mini-val"' + (color ? ' style="color:' + color + '"' : '') + '>' + val + '</div><div class="stat-mini-label">' + label + '</div></div>';
+}
+
+// ============================================================
+//  TAB: VIDEO
+// ============================================================
+function renderVideoTab() {
+    const videoAds = STATE.ads.filter(a => parseFloat(a.hookRate) > 0);
+    if (!videoAds.length) {
+        document.getElementById('videoKpis').innerHTML = '';
+        document.getElementById('videoFunnel').innerHTML = '';
+        document.getElementById('videoTableBody').innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text2);padding:30px;">Sin datos de video</td></tr>';
+        return;
+    }
+    const avgHook = (videoAds.reduce((s, a) => s + parseFloat(a.hookRate), 0) / videoAds.length).toFixed(1);
+    const avgHold = (videoAds.reduce((s, a) => s + parseFloat(a.holdRate), 0) / videoAds.length).toFixed(1);
+    const topHook = videoAds.reduce((b, a) => parseFloat(a.hookRate) > parseFloat(b.hookRate) ? a : b);
+    const topHold = videoAds.reduce((b, a) => parseFloat(a.holdRate) > parseFloat(b.holdRate) ? a : b);
+
+    document.getElementById('videoKpis').innerHTML =
+        kpiCard('Avg Hook Rate', avgHook + '%', parseFloat(avgHook) >= 25 ? 'var(--green)' : 'var(--orange)') +
+        kpiCard('Avg Hold Rate', avgHold + '%', parseFloat(avgHold) >= 40 ? 'var(--green)' : 'var(--orange)') +
+        kpiCard('Top Hook', topHook.name.substring(0, 25)) +
+        kpiCard('Top Hold', topHold.name.substring(0, 25));
+
+    const avgImp = videoAds.reduce((s, a) => s + a.impressions, 0) / videoAds.length;
+    const steps = [
+        { label: 'Impressions', val: avgImp, color: 'var(--primary)' },
+        { label: '25%', val: videoAds.reduce((s, a) => s + (a.videoP25 || 0), 0) / videoAds.length, color: '#7C4DFF' },
+        { label: '50%', val: videoAds.reduce((s, a) => s + (a.videoP50 || 0), 0) / videoAds.length, color: 'var(--orange)' },
+        { label: '75%', val: videoAds.reduce((s, a) => s + (a.videoP75 || 0), 0) / videoAds.length, color: '#00BCD4' },
+        { label: '95%', val: videoAds.reduce((s, a) => s + (a.videoP95 || 0), 0) / videoAds.length, color: 'var(--green)' },
+        { label: '100%', val: videoAds.reduce((s, a) => s + (a.videoP100 || 0), 0) / videoAds.length, color: 'var(--red)' }
+    ];
+    document.getElementById('videoFunnel').innerHTML = steps.map(st =>
+        '<div class="funnel-step" style="background:' + st.color + ';"><div class="funnel-label">' + st.label + '</div>' +
+        '<div class="funnel-val">' + fN(Math.round(st.val)) + '</div>' +
+        '<div class="funnel-pct">' + (avgImp > 0 ? (st.val / avgImp * 100).toFixed(0) : 0) + '%</div></div>'
+    ).join('');
+
+    document.getElementById('videoTableBody').innerHTML = videoAds.sort((a, b) => scoreAd(b) - scoreAd(a)).map(ad => {
+        const hr = parseFloat(ad.hookRate), hd = parseFloat(ad.holdRate);
+        return '<tr><td style="max-width:150px;overflow:hidden;text-overflow:ellipsis">' + escHtml(ad.name) + '</td>' +
+            '<td style="color:' + (hr >= 25 ? 'var(--green)' : 'var(--red)') + ';font-weight:600">' + hr + '%</td>' +
+            '<td style="color:' + (hd >= 40 ? 'var(--green)' : 'var(--red)') + ';font-weight:600">' + hd + '%</td>' +
+            '<td>' + fN(ad.videoP25 || 0) + '</td><td>' + fN(ad.videoP50 || 0) + '</td><td>' + fN(ad.videoP75 || 0) + '</td><td>' + fN(ad.videoP95 || 0) + '</td>' +
+            '<td style="font-weight:600">' + ad.roas.toFixed(1) + 'x</td><td style="font-weight:600;color:var(--primary)">' + scoreAd(ad) + '</td></tr>';
+    }).join('');
+}
+
+// ============================================================
+//  TAB: ESTRATEGIA
+// ============================================================
+function renderEstrategiaTab() {
+    const targetRoas = parseFloat(document.getElementById('configTargetRoas')?.value) || 8;
+    const scalers = STATE.ads.filter(a => getAdAction(a) === 'scale').sort((a, b) => b.roas - a.roas);
+    const pausers = STATE.ads.filter(a => getAdAction(a) === 'pause').sort((a, b) => a.roas - b.roas);
+    const highFreq = STATE.ads.filter(a => a.frequency > 3);
+    const pauseSpend = pausers.reduce((s, a) => s + a.spend, 0);
+
+    document.getElementById('estrategiaContainer').innerHTML =
+        '<div class="strat-card" style="border-top-color:var(--green);">' +
+        '<h4 style="color:var(--green);">QUÉ SEGUIR HACIENDO</h4>' +
+        (scalers.length > 0 ? scalers.slice(0, 5).map(a => '<div class="strat-item"><strong style="color:var(--green)">' + escHtml(a.name) + '</strong> — ROAS ' + a.roas.toFixed(1) + 'x, CTR ' + a.ctr + '%</div>').join('') : '<p>Aún no hay creativos ganadores claros.</p>') +
+        '<p style="margin-top:10px;"><strong>Acción:</strong> Crear variaciones. Mantener concepto, cambiar hook/copy/CTA.</p></div>' +
+
+        '<div class="strat-card" style="border-top-color:var(--red);">' +
+        '<h4 style="color:var(--red);">QUÉ DEJAR DE HACER</h4>' +
+        (pausers.length > 0 ? pausers.slice(0, 5).map(a => '<div class="strat-item"><span style="color:var(--red)">' + escHtml(a.name) + '</span> — ROAS ' + a.roas.toFixed(1) + 'x, gasto ' + fmUsdArs(a.spend) + '</div>').join('') + '<p style="margin-top:10px;"><strong>Presupuesto liberado:</strong> ' + fmUsdArs(pauseSpend) + '</p>' : '<p>No hay ads para pausar.</p>') +
+        (highFreq.length > 0 ? '<p style="color:var(--orange);margin-top:8px;"><strong>' + highFreq.length + ' ads con frecuencia > 3:</strong> Rotar creativos.</p>' : '') + '</div>' +
+
+        '<div class="strat-card" style="border-top-color:var(--primary);">' +
+        '<h4 style="color:var(--primary);">QUÉ PROBAR</h4><div>' +
+        '<p>• <strong>Nuevos hooks:</strong> Preguntas directas, números impactantes, mostrar resultado primero.</p>' +
+        '<p>• <strong>UGC:</strong> Testimonios reales generan más confianza y conversión.</p>' +
+        '<p>• <strong>Formatos:</strong> Reels vs Stories vs Feed.</p>' +
+        '<p>• <strong>Audiencias:</strong> Lookalike 1-5%, broad targeting.</p></div></div>' +
+
+        '<div class="strat-card" style="border-top-color:var(--orange);">' +
+        '<h4 style="color:var(--orange);">PLAYBOOK DE ESCALADO (ROAS ' + targetRoas + 'x)</h4><div>' +
+        '<p>• Solo escalar ads con ROAS ≥ ' + targetRoas + 'x por 3+ días.</p>' +
+        '<p>• +20% presupuesto cada 3 días. Nunca duplicar de golpe.</p>' +
+        '<p>• Regla 3:1: por cada ad escalado, testear 3 nuevos.</p>' +
+        '<p>• Freq máxima: al pasar 3, crear variación o pausar.</p>' +
+        '<p>• Kill switch: ROAS < ' + (targetRoas * 0.6).toFixed(1) + 'x por 2 días → pausar.</p></div></div>';
+}
+
+// ============================================================
+//  TAB: PLAYBOOK
+// ============================================================
+function renderPlaybookTab() {
+    const targetRoas = parseFloat(document.getElementById('configTargetRoas')?.value) || 8;
+    const steps = [
+        { n: 1, t: 'Auditoría Semanal', d: 'Cada lunes revisar dashboard. ¿ROAS ≥ ' + targetRoas + 'x? ¿Frecuencia > 3? Decisiones rápidas.' },
+        { n: 2, t: 'Test de Creativos', d: 'Lanzar 5-8 creativos nuevos por semana. CBO $20-50/día para test. 3-5 días antes de evaluar.' },
+        { n: 3, t: 'Identificar Ganadores', d: 'Ganador = ROAS ≥ ' + targetRoas + 'x + CTR ≥ 1.5% + Hook ≥ 25% + Freq < 3.' },
+        { n: 4, t: 'Escalar +20%', d: 'Subir presupuesto +20% cada 3 días. Si ROAS se mantiene, seguir.' },
+        { n: 5, t: 'Crear Variaciones', d: 'Por ganador: 3 variaciones (hook, copy, audiencia diferente).' },
+        { n: 6, t: 'Rotar y Refrescar', d: 'Freq > 3 o CTR baja = fatiga. Tener 2-3 creativos backup.' },
+        { n: 7, t: 'Expandir Audiencias', d: 'Lookalike 1-5%, intereses nuevos, broad targeting.' },
+        { n: 8, t: 'Meta Mensual', d: 'ROAS ≥ ' + targetRoas + 'x → +25-30% inversión siguiente mes.' }
+    ];
+    document.getElementById('playbookContainer').innerHTML = steps.map(s =>
+        '<div class="playbook-card"><div class="playbook-num">' + s.n + '</div><div><h4>' + s.t + '</h4><p>' + s.d + '</p></div></div>'
+    ).join('');
+
+    document.getElementById('playbookExtras').innerHTML =
+        '<div class="strat-card" style="border-top-color:var(--green);"><h4 style="color:var(--text);">Benchmarks</h4><div style="line-height:1.8;">' +
+        '<p>• <strong>ROAS:</strong> Objetivo ' + targetRoas + 'x. Mínimo: ' + (targetRoas * 0.8).toFixed(1) + 'x</p>' +
+        '<p>• <strong>CTR:</strong> Objetivo >1.5%. Excelente >2.5%</p><p>• <strong>Hook Rate:</strong> Objetivo >25%. Excelente >35%</p>' +
+        '<p>• <strong>Hold Rate:</strong> Objetivo >40%. Excelente >55%</p><p>• <strong>Frecuencia:</strong> Saludable <2.5. Alerta 3. Rotar 3.5+</p></div></div>' +
+        '<div class="strat-card" style="border-top-color:var(--primary);"><h4 style="color:var(--text);">Glosario</h4><div style="line-height:1.8;">' +
+        '<p>• <strong>ROAS:</strong> Cuánto facturás por cada $1 invertido</p><p>• <strong>Hook Rate:</strong> % que mira al menos 3 seg</p>' +
+        '<p>• <strong>Hold Rate:</strong> % que mira hasta el final</p><p>• <strong>CTR:</strong> % que hace click</p>' +
+        '<p>• <strong>CPR:</strong> Cuánto pagás por cada resultado</p><p>• <strong>Frecuencia:</strong> Veces promedio que una persona vio tu anuncio</p></div></div>';
+}
+
+// ============================================================
+//  TAB: HISTORICO
+// ============================================================
+function buildMonthlyData() {
+    const monthData = {};
+    STATE.salesMay.concat(STATE.salesMin).forEach(s => {
+        if (!s.date) return;
+        const key = s.date.substring(0, 7);
+        if (!monthData[key]) monthData[key] = { ingresos: 0, inversion: 0, cogs: 0, ventas: 0, ganancia: 0 };
+        monthData[key].ingresos += s.priceTotal || 0;
+        monthData[key].ventas += s.qty || 0;
+    });
+    const avgCostUnit = STATE.stock.length > 0
+        ? STATE.stock.reduce((s, x) => s + (x.qty || 0) * (x.costUnit || 0), 0) / Math.max(1, STATE.stock.reduce((s, x) => s + (x.qty || 0), 0))
+        : 0;
+    Object.values(monthData).forEach(d => { d.cogs = d.ventas * avgCostUnit; });
+    const totalAdSpend = STATE.ads.reduce((s, a) => s + a.spend, 0);
+    const current = new Date().toISOString().substring(0, 7);
+    if (!monthData[current]) monthData[current] = { ingresos: 0, inversion: 0, cogs: 0, ventas: 0, ganancia: 0 };
+    monthData[current].inversion += totalAdSpend;
+    Object.values(monthData).forEach(d => { d.ganancia = d.ingresos - d.cogs - d.inversion; });
+    return monthData;
+}
+
+function formatMonthLabel(yyyymm) {
+    const parts = yyyymm.split('-');
+    if (parts.length < 2) return yyyymm;
+    return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
+}
+
+function renderHistoricoTab() {
+    const monthData = buildMonthlyData();
+    const months = Object.keys(monthData).sort();
+    const kpisEl = document.getElementById('historicoKPIs');
+    const tbodyEl = document.getElementById('historicoTableBody');
+    const tfootEl = document.getElementById('historicoTableFoot');
+    const container = document.getElementById('historicoContainer');
+
+    if (!months.length) {
+        kpisEl.innerHTML = '';
+        tbodyEl.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text2);padding:30px">Sin datos. Registrá ventas para ver el histórico.</td></tr>';
+        tfootEl.innerHTML = '';
+        container.innerHTML = '';
+        return;
+    }
+
+    let totI = 0, totInv = 0, totC = 0, totV = 0, totG = 0;
+    months.forEach(k => { const d = monthData[k]; totI += d.ingresos; totInv += d.inversion; totC += d.cogs; totV += d.ventas; totG += d.ganancia; });
+    const totR = totInv > 0 ? totI / totInv : 0;
+    const totM = totC > 0 ? totI / totC : 0;
+    const totMarg = totI > 0 ? totG / totI * 100 : 0;
+
+    kpisEl.innerHTML =
+        kpiCard('Ingresos Totales', fmArsToUsd(totI), 'var(--green)') +
+        kpiCard('Inversión Ads', fmArsToUsd(totInv), 'var(--red)') +
+        kpiCard('Ventas (pares)', fN(totV)) +
+        kpiCard('ROAS Global', totR.toFixed(2) + 'x', 'var(--primary)') +
+        kpiCard('Ganancia Total', fmArsToUsd(totG), totG >= 0 ? 'var(--green)' : 'var(--red)') +
+        kpiCard('Markup Promedio', totM.toFixed(2) + 'x');
+
+    tbodyEl.innerHTML = months.map(k => {
+        const d = monthData[k];
+        const roas = d.inversion > 0 ? d.ingresos / d.inversion : 0;
+        const markup = d.cogs > 0 ? d.ingresos / d.cogs : 0;
+        const margen = d.ingresos > 0 ? d.ganancia / d.ingresos * 100 : 0;
+        return '<tr><td style="font-weight:600">' + formatMonthLabel(k) + '</td>' +
+            '<td style="color:var(--green)">' + fmArsToUsd(d.ingresos) + '</td><td style="color:var(--red)">' + fmArsToUsd(d.inversion) + '</td>' +
+            '<td>' + fmArsToUsd(d.cogs) + '</td><td>' + fN(d.ventas) + '</td>' +
+            '<td style="font-weight:700;color:' + (roas >= 3 ? 'var(--green)' : roas >= 1.5 ? 'var(--orange)' : 'var(--red)') + '">' + roas.toFixed(2) + 'x</td>' +
+            '<td style="font-weight:700;color:' + (d.ganancia >= 0 ? 'var(--green)' : 'var(--red)') + '">' + fmArsToUsd(d.ganancia) + '</td>' +
+            '<td>' + markup.toFixed(2) + 'x</td><td>' + margen.toFixed(1) + '%</td></tr>';
+    }).join('');
+
+    tfootEl.innerHTML = '<tr style="font-weight:700;background:var(--card-hover);"><td>TOTAL</td>' +
+        '<td style="color:var(--green)">' + fmArsToUsd(totI) + '</td><td style="color:var(--red)">' + fmArsToUsd(totInv) + '</td>' +
+        '<td>' + fmArsToUsd(totC) + '</td><td>' + fN(totV) + '</td><td style="color:var(--primary)">' + totR.toFixed(2) + 'x</td>' +
+        '<td style="color:' + (totG >= 0 ? 'var(--green)' : 'var(--red)') + '">' + fmArsToUsd(totG) + '</td>' +
+        '<td>' + totM.toFixed(2) + 'x</td><td>' + totMarg.toFixed(1) + '%</td></tr>';
+
+    // Charts
+    const labels = months.map(formatMonthLabel);
+    destroyChart('histChart1'); destroyChart('histChart2'); destroyChart('histChart3'); destroyChart('histChart4');
+    setTimeout(() => {
+        const c1 = document.getElementById('histChart1');
+        if (c1) chartInstances['histChart1'] = new Chart(c1, { type: 'bar', data: { labels, datasets: [
+            { label: 'Ingresos', data: months.map(k => monthData[k].ingresos), backgroundColor: '#31A24C' },
+            { label: 'Inversión', data: months.map(k => monthData[k].inversion), backgroundColor: '#E74C3C' }
+        ] }, options: CHART_DEFAULTS });
+        const c2 = document.getElementById('histChart2');
+        if (c2) chartInstances['histChart2'] = new Chart(c2, { type: 'line', data: { labels, datasets: [
+            { label: 'ROAS', data: months.map(k => { const d = monthData[k]; return d.inversion > 0 ? +(d.ingresos / d.inversion).toFixed(2) : 0; }), borderColor: '#1877F2', backgroundColor: 'rgba(24,119,242,0.1)', fill: true, tension: 0.3 }
+        ] }, options: CHART_DEFAULTS });
+        const c3 = document.getElementById('histChart3');
+        if (c3) chartInstances['histChart3'] = new Chart(c3, { type: 'bar', data: { labels, datasets: [
+            { label: 'Ganancia', data: months.map(k => monthData[k].ganancia), backgroundColor: months.map(k => monthData[k].ganancia >= 0 ? '#31A24C' : '#E74C3C') }
+        ] }, options: CHART_DEFAULTS });
+        const c4 = document.getElementById('histChart4');
+        if (c4) chartInstances['histChart4'] = new Chart(c4, { type: 'line', data: { labels, datasets: [
+            { label: 'Markup', data: months.map(k => { const d = monthData[k]; return d.cogs > 0 ? +(d.ingresos / d.cogs).toFixed(2) : 0; }), borderColor: '#F5A623', backgroundColor: 'rgba(245,166,35,0.1)', fill: true, tension: 0.3 }
+        ] }, options: CHART_DEFAULTS });
+    }, 100);
+
+    // Legacy detail cards
+    if (!STATE.history.length) {
+        container.innerHTML = '<div class="kpi-card" style="text-align:center;padding:20px;"><p style="color:var(--text2)">Cerrá un mes para ver el detalle de ads.</p></div>';
+    } else {
+        container.innerHTML = STATE.history.map(entry =>
+            '<div class="hist-card"><h4>' + escHtml(entry.monthLabel || 'Mes') + '</h4>' +
+            '<p>' + escHtml(entry.summary || '') + '</p>' +
+            '<div class="hist-stats">' +
+            '<div class="hist-stat"><div class="hist-stat-label">Spend</div><div class="hist-stat-val" style="color:var(--primary)">' + fmUsdArs(entry.spend || 0) + '</div></div>' +
+            '<div class="hist-stat"><div class="hist-stat-label">Revenue</div><div class="hist-stat-val" style="color:var(--green)">' + fmArsToUsd(entry.revenue || 0) + '</div></div>' +
+            '<div class="hist-stat"><div class="hist-stat-label">ROAS</div><div class="hist-stat-val" style="color:var(--primary)">' + (entry.roas || 'N/A') + 'x</div></div>' +
+            '</div></div>'
+        ).join('');
+    }
+}
+
+function generateMonthlySummary() {
+    if (!STATE.ads.length && !STATE.salesMay.length) { toast('Sin datos para generar resumen', 'error'); return; }
+    const sorted = STATE.ads.slice().sort((a, b) => b.roas - a.roas);
+    const totalSpend = STATE.ads.reduce((s, a) => s + a.spend, 0);
+    const totalRev = STATE.salesMay.reduce((s, a) => s + a.priceTotal, 0) + STATE.salesMin.reduce((s, a) => s + a.priceTotal, 0);
+    const scalers = STATE.ads.filter(a => getAdAction(a) === 'scale').length;
+    const pausers = STATE.ads.filter(a => getAdAction(a) === 'pause').length;
+    const avgRoas = totalSpend > 0 ? (totalRev / totalSpend).toFixed(2) : '0';
+    STATE.history.push({
+        monthLabel: new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long' }),
+        summary: 'ROAS: ' + avgRoas + 'x. ' + scalers + ' para escalar, ' + pausers + ' para pausar. Spend: ' + fmUSD(totalSpend) + ', Revenue: AR$ ' + totalRev.toLocaleString('es-AR', { maximumFractionDigits: 0 }) + '.',
+        spend: totalSpend, revenue: totalRev, roas: avgRoas
+    });
+    saveStateToStorage();
+    renderHistoricoTab();
+    toast('Mes cerrado correctamente', 'success');
+}
+
+// ============================================================
+//  TAB: BRAIN
+// ============================================================
+function addBrainEntry() {
+    const text = document.getElementById('brainText').value;
+    if (!text) { toast('Ingresá un texto', 'error'); return; }
+    STATE.brain.push({
+        id: Date.now(), text,
+        type: document.getElementById('brainType').value,
+        tags: document.getElementById('brainTags').value.split(',').map(t => t.trim()).filter(Boolean),
+        date: new Date().toISOString().split('T')[0]
+    });
+    saveStateToStorage();
+    document.getElementById('brainText').value = '';
+    document.getElementById('brainTags').value = '';
+    renderBrainTab();
+    toast('Insight agregado', 'success');
+}
+
+function renderBrainTab() {
+    document.getElementById('brainEntriesContainer').innerHTML = STATE.brain.map(e =>
+        '<div class="kpi-card" style="margin-bottom:14px;">' +
+        '<div style="color:var(--primary);font-weight:600;margin-bottom:5px;">' + escHtml(e.type) + '</div>' +
+        '<div style="margin-bottom:10px;">' + escHtml(e.text) + '</div>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+        e.tags.map(tag => '<span class="badge" style="background:var(--primary);">' + escHtml(tag) + '</span>').join('') +
+        '</div><div style="color:var(--text2);font-size:11px;margin-top:10px;">' + e.date + '</div></div>'
+    ).join('');
+}
+
+// ============================================================
+//  DEMO DATA
+// ============================================================
+function loadDemoData() {
+    STATE.stock = []; STATE.salesMay = []; STATE.salesMin = [];
+    SNEAKER_MODELS.forEach(model => {
+        const catMatch = model.match(/^(.+?)\s*"(.+)"$/);
+        const category = catMatch ? catMatch[1].trim() : model;
+        const colorway = catMatch ? catMatch[2].trim() : 'Standard';
+        const sizes = {}, maySizes = {}, minSizes = {};
+        let totalQty = 0, mayQty = 0, minQty = 0;
+        SIZES.forEach(s => {
+            const v = Math.floor(Math.random() * 6); sizes[s] = v; totalQty += v;
+            const mv = Math.floor(Math.random() * 4); maySizes[s] = mv; mayQty += mv;
+            if (Math.random() > 0.6) { const nv = 1; minSizes[s] = nv; minQty += nv; } else { minSizes[s] = 0; }
+        });
+        if (totalQty === 0) { sizes[42] = 3; totalQty = 3; }
+        if (mayQty === 0) { maySizes[42] = 2; mayQty = 2; }
+
+        STATE.stock.push({
+            id: Date.now() + Math.random(), category, colorway, model, sizes, qty: totalQty,
+            costUnit: Math.floor(Math.random() * 30000) + 35000,
+            supplier: ['Distribuidor A', 'Distribuidor B', 'Distribuidor C'][Math.floor(Math.random() * 3)],
+            date: new Date(2026, 0, Math.floor(Math.random() * 28) + 1).toISOString().split('T')[0],
+            notes: 'Stock inicial'
+        });
+        const mayPrice = Math.floor(Math.random() * 25000) + 70000;
+        STATE.salesMay.push({
+            id: Date.now() + Math.random(), category, colorway, model, sizes: maySizes, qty: mayQty,
+            priceUnit: mayPrice, priceTotal: mayPrice * mayQty,
+            client: 'Cliente Mayorista ' + (Math.floor(Math.random() * 50) + 1),
+            date: new Date(2026, Math.floor(Math.random() * 3), Math.floor(Math.random() * 28) + 1).toISOString().split('T')[0],
+            notes: ''
+        });
+        if (minQty > 0) {
+            const minPrice = Math.floor(Math.random() * 60000) + 150000;
+            STATE.salesMin.push({
+                id: Date.now() + Math.random(), category, colorway, model, sizes: minSizes, qty: minQty,
+                priceUnit: minPrice, priceTotal: minPrice * minQty,
+                client: 'Cliente Minorista ' + (Math.floor(Math.random() * 100) + 1),
+                platform: ['ML', 'IG', 'Web', 'Local'][Math.floor(Math.random() * 4)],
+                date: new Date(2026, Math.floor(Math.random() * 3), Math.floor(Math.random() * 28) + 1).toISOString().split('T')[0],
+                notes: ''
+            });
+        }
+    });
+    STATE.pnl = {
+        ordersMay: 367, ordersMin: 42, ventasMay: 30786630, ventasMin: 7790000,
+        ventasRandom: 400000, iibb: 3, idc: 2, iva: 0, cogs: 22008000,
+        luz: 120000, gas: 45000, municipal: 85000, expensas: 95000,
+        facebookAds: 1850000, comisionTC: 2, agenciaPublicitaria: 350000,
+        it: 280000, operaciones: 450000, atencionCliente: 210000,
+        rrhh: 2620000, administracion: 380000, legalesContaduria: 220000,
+        gastosExtras: 180000
+    };
+    STATE.ads = SNEAKER_MODELS.slice(0, 10).map((model, i) => {
+        const spend = Math.floor(Math.random() * 450000) + 50000;
+        const imp = Math.floor(spend / 5);
+        const clicks = Math.floor(imp / 25);
+        const conv = Math.floor(clicks / 10);
+        return {
+            id: i + 1, name: 'Ad - ' + model.substring(0, 20), adId: 'ad_' + (i + 1),
+            spend, impressions: imp, clicks, conversions: conv, revenue: conv * 100000,
+            model, reach: Math.floor(imp * 0.8), msgStarted: Math.floor(Math.random() * 40),
+            costPerMsg: 0, ctr: (clicks / imp * 100).toFixed(2), cpc: clicks > 0 ? spend / clicks : 0,
+            cpm: imp > 0 ? spend / imp * 1000 : 0, frequency: 1 + Math.random() * 3,
+            roas: conv > 0 ? (conv * 100000) / spend : 0, hookRate: (15 + Math.random() * 25).toFixed(2),
+            holdRate: (30 + Math.random() * 30).toFixed(2), videoP25: Math.floor(imp * 0.4),
+            videoP50: Math.floor(imp * 0.25), videoP75: Math.floor(imp * 0.15),
+            videoP95: Math.floor(imp * 0.08), videoP100: Math.floor(imp * 0.04),
+            qualityRanking: ['AVERAGE', 'ABOVE_AVERAGE'][Math.floor(Math.random() * 2)],
+            campaignName: 'Campaña Principal', newFollowers: Math.floor(Math.random() * 20),
+            profileVisits: Math.floor(Math.random() * 100)
+        };
+    });
+    saveStateToStorage();
+    toast('Demo data cargado correctamente', 'success');
+    renderAllTabs();
+}
+
+// ============================================================
+//  META API CONNECTION
+// ============================================================
+async function connectMetaAPI() {
+    const token = document.getElementById('configAccessToken').value.trim();
+    let accountId = document.getElementById('configAdAccountId').value.trim();
+    const apiVersion = document.getElementById('configApiVersion').value || 'v21.0';
+    const dateFrom = document.getElementById('configDateFrom').value;
+    const dateTo = document.getElementById('configDateTo').value;
+    if (!token) { toast('Falta el Access Token', 'error'); return; }
+    if (!accountId) { toast('Falta el Ad Account ID', 'error'); return; }
+    if (!dateFrom || !dateTo) { toast('Seleccioná rango de fechas', 'error'); return; }
+    accountId = accountId.replace(/\s/g, '');
+    if (!accountId.startsWith('act_')) accountId = 'act_' + accountId;
+
+    const base = 'https://graph.facebook.com/' + apiVersion;
+    const tr = encodeURIComponent(JSON.stringify({ since: dateFrom, until: dateTo }));
+
+    try {
+        let res = await fetch(base + '/me?access_token=' + token);
+        let data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        let allAds = [], url = base + '/' + accountId + '/ads?fields=id,name,campaign_id,adset_id,status,creative{thumbnail_url}&limit=200&access_token=' + token;
+        while (url) {
+            res = await fetch(url); data = await res.json();
+            if (data.error) throw new Error(data.error.message);
+            if (data.data) allAds = allAds.concat(data.data);
+            url = data.paging?.next || null;
+        }
+
+        let allInsights = [];
+        url = base + '/' + accountId + '/insights?fields=ad_id,spend,impressions,reach,clicks,ctr,cpc,cpm,frequency,actions,action_values,inline_link_clicks,quality_ranking,video_p25_watched_actions,video_p50_watched_actions,video_p75_watched_actions,video_p95_watched_actions,video_p100_watched_actions,cost_per_action_type&time_range=' + tr + '&level=ad&limit=100&access_token=' + token;
+        while (url) {
+            res = await fetch(url); data = await res.json();
+            if (data.error) throw new Error(data.error.message);
+            if (data.data) allInsights = allInsights.concat(data.data);
+            url = data.paging?.next || null;
+        }
+
+        const insMap = {};
+        allInsights.forEach(i => insMap[i.ad_id] = i);
+        const gv = arr => arr ? (parseInt(arr[0]?.value) || 0) : 0;
+        const getAction = (actions, type) => { if (!actions) return 0; const f = actions.find(a => a.action_type === type); return f ? (parseInt(f.value) || 0) : 0; };
+        const getCost = (arr, type) => { if (!arr) return 0; const f = arr.find(a => a.action_type === type); return f ? (parseFloat(f.value) || 0) : 0; };
+
+        STATE.ads = allAds.map(ad => {
+            const ins = insMap[ad.id] || {};
+            const spend = parseFloat(ins.spend) || 0;
+            const imp = parseInt(ins.impressions) || 0;
+            const clicks = parseInt(ins.clicks) || 0;
+            let totalActions = 0, totalValues = 0;
+            if (ins.actions) ins.actions.forEach(a => totalActions += parseInt(a.value) || 0);
+            if (ins.action_values) ins.action_values.forEach(a => totalValues += parseFloat(a.value) || 0);
+            const msgStarted = getAction(ins.actions, 'onsite_conversion.messaging_conversation_started_7d');
+            const profileVisits = getAction(ins.actions, 'onsite_conversion.ig_profile_visit') || getAction(ins.actions, 'page_engagement');
+            const newFollowers = getAction(ins.actions, 'onsite_conversion.ig_new_follower') || getAction(ins.actions, 'follow');
+            const costPerMsg = getCost(ins.cost_per_action_type, 'onsite_conversion.messaging_conversation_started_7d') || (msgStarted > 0 ? spend / msgStarted : 0);
+            const vP25 = gv(ins.video_p25_watched_actions), vP50 = gv(ins.video_p50_watched_actions);
+            const vP75 = gv(ins.video_p75_watched_actions), vP95 = gv(ins.video_p95_watched_actions), vP100 = gv(ins.video_p100_watched_actions);
+            return {
+                id: ad.id, name: ad.name, campaignId: ad.campaign_id, campaignName: ad.campaign_id,
+                adsetId: ad.adset_id, model: extractModelName(ad.name),
+                spend, impressions: imp, reach: parseInt(ins.reach) || 0, clicks, conversions: totalActions,
+                revenue: totalValues, roas: spend > 0 ? totalValues / spend : 0,
+                ctr: (parseFloat(ins.ctr) || 0).toFixed(2), cpc: parseFloat(ins.cpc) || 0,
+                cpm: parseFloat(ins.cpm) || 0, frequency: parseFloat(ins.frequency) || 1,
+                msgStarted, costPerMsg, profileVisits, newFollowers,
+                hookRate: (imp > 0 ? (vP25 / imp * 100) : 0).toFixed(2),
+                holdRate: (vP25 > 0 ? (vP75 / vP25 * 100) : 0).toFixed(2),
+                videoP25: vP25, videoP50: vP50, videoP75: vP75, videoP95: vP95, videoP100: vP100,
+                qualityRanking: ins.quality_ranking || 'AVERAGE',
+                thumbnail: ad.creative?.thumbnail_url || ''
+            };
+        }).filter(a => a.spend > 0 || a.impressions > 0);
+
+        STATE.connected = true;
+        saveStateToStorage();
+        toast('Conectado: ' + STATE.ads.length + ' anuncios cargados', 'success');
+        renderAllTabs();
+    } catch (err) {
+        toast('Error: ' + err.message, 'error');
+    }
+}
+
+// ============================================================
+//  EXPORT CSV
+// ============================================================
+function exportCSV() {
+    let csv = 'Modelo,Tipo,Cantidad,Ingresos Total\n';
+    const products = {};
+    STATE.salesMay.concat(STATE.salesMin).forEach(s => {
+        if (!products[s.model]) products[s.model] = { qty: 0, revenue: 0 };
+        products[s.model].qty += s.qty;
+        products[s.model].revenue += s.priceTotal;
+    });
+    Object.entries(products).forEach(([model, data]) => {
+        csv += '"' + model + '",Ventas,' + data.qty + ',' + data.revenue + '\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'sneaker-dieza-export.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('CSV exportado', 'success');
+}
+
+// ============================================================
+//  DOLAR BLUE
+// ============================================================
+async function fetchDolarBlue() {
+    const widget = document.getElementById('dolarWidget');
+    if (widget) widget.classList.add('loading');
+    try {
+        const res = await fetch('https://dolarapi.com/v1/dolares/blue');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        // data = { compra, venta, casa, nombre, moneda, fechaActualizacion }
+        STATE.dolarBlue = data.venta || STATE.dolarBlue;
+        STATE.dolarCompra = data.compra || 0;
+        STATE.dolarFecha = data.fechaActualizacion || new Date().toISOString();
+        saveStateToStorage();
+        updateDolarDisplay();
+        // Sync the config exchange rate input too
+        const cfgEl = document.getElementById('configExchangeRate');
+        if (cfgEl) cfgEl.value = STATE.dolarBlue;
+        toast('Dólar Blue actualizado: $' + STATE.dolarBlue + ' (venta)', 'success');
+        renderAllTabs();
+    } catch (err) {
+        toast('Error al traer dólar blue: ' + err.message, 'error');
+    } finally {
+        if (widget) widget.classList.remove('loading');
+    }
+}
+
+function updateDolarDisplay() {
+    const venta = STATE.dolarBlue || 0;
+    const compra = STATE.dolarCompra || 0;
+    // Header widget
+    const display = document.getElementById('dolarValueDisplay');
+    if (display) display.textContent = venta ? ('$ ' + venta.toLocaleString('es-AR')) : '$ --';
+    const updated = document.getElementById('dolarUpdated');
+    if (updated && STATE.dolarFecha) {
+        try {
+            const d = new Date(STATE.dolarFecha);
+            updated.textContent = d.toLocaleDateString('es-AR') + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+        } catch(e) { updated.textContent = STATE.dolarFecha; }
+    }
+    // Resumen card
+    const bigVal = document.getElementById('dolarBigValue');
+    if (bigVal) bigVal.textContent = venta ? ('$ ' + venta.toLocaleString('es-AR')) : '$ --';
+    const compraVal = document.getElementById('dolarCompraValue');
+    if (compraVal) compraVal.textContent = compra ? ('$ ' + compra.toLocaleString('es-AR')) : '$ --';
+    const spread = document.getElementById('dolarSpread');
+    if (spread && venta && compra) spread.textContent = '$ ' + (venta - compra).toLocaleString('es-AR');
+    const fechaHome = document.getElementById('dolarFechaHome');
+    if (fechaHome && STATE.dolarFecha) {
+        try {
+            const d = new Date(STATE.dolarFecha);
+            fechaHome.textContent = d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+        } catch(e) { fechaHome.textContent = STATE.dolarFecha; }
+    }
+    // Manual inputs
+    const manualInput = document.getElementById('dolarManualInput');
+    if (manualInput && !manualInput.matches(':focus')) manualInput.value = venta || '';
+    const manualHome = document.getElementById('dolarManualHome');
+    if (manualHome && !manualHome.matches(':focus')) manualHome.value = venta || '';
+}
+
+function toggleDolarPopup(event) {
+    // Don't toggle if clicking inside the popup
+    const popup = document.getElementById('dolarPopup');
+    if (popup.contains(event.target) && event.target.id !== 'dolarWidget') return;
+    popup.classList.toggle('active');
+    event.stopPropagation();
+}
+
+function saveDolarManual() {
+    const val = parseFloat(document.getElementById('dolarManualInput').value);
+    if (!val || val <= 0) { toast('Ingresá un valor válido', 'error'); return; }
+    STATE.dolarBlue = val;
+    STATE.dolarFecha = new Date().toISOString();
+    saveStateToStorage();
+    updateDolarDisplay();
+    document.getElementById('dolarPopup').classList.remove('active');
+    const cfgEl = document.getElementById('configExchangeRate');
+    if (cfgEl) cfgEl.value = val;
+    toast('Dólar Blue guardado: $' + val, 'success');
+    renderAllTabs();
+}
+
+function saveDolarManualHome() {
+    const val = parseFloat(document.getElementById('dolarManualHome').value);
+    if (!val || val <= 0) { toast('Ingresá un valor válido', 'error'); return; }
+    STATE.dolarBlue = val;
+    STATE.dolarFecha = new Date().toISOString();
+    saveStateToStorage();
+    updateDolarDisplay();
+    const cfgEl = document.getElementById('configExchangeRate');
+    if (cfgEl) cfgEl.value = val;
+    toast('Dólar Blue guardado: $' + val, 'success');
+    renderAllTabs();
+}
+
+// Close dolar popup when clicking outside
+document.addEventListener('click', function(e) {
+    const popup = document.getElementById('dolarPopup');
+    const widget = document.getElementById('dolarWidget');
+    if (popup && widget && !widget.contains(e.target)) {
+        popup.classList.remove('active');
+    }
+});
+
+// ============================================================
+//  DATE FILTERS
+// ============================================================
+function filterByDate(items, prefix) {
+    const from = document.getElementById(prefix + 'DateFrom')?.value || '';
+    const to = document.getElementById(prefix + 'DateTo')?.value || '';
+    return items.filter(s => {
+        if (from && s.date < from) return false;
+        if (to && s.date > to) return false;
+        return true;
+    });
+}
+
+function clearFilters(prefix) {
+    const search = document.getElementById(prefix + 'Search');
+    const from = document.getElementById(prefix + 'DateFrom');
+    const to = document.getElementById(prefix + 'DateTo');
+    if (search) search.value = '';
+    if (from) from.value = '';
+    if (to) to.value = '';
+    if (prefix === 'may') renderVentasMayoristaTab();
+    else if (prefix === 'min') renderVentasMinoristaTab();
+    else if (prefix === 'stock') renderStockTab();
+}
+
+// ============================================================
+//  SORTABLE TABLES
+// ============================================================
+function makeSortable(tableId, data, renderFn) {
+    const table = document.getElementById(tableId);
+    if (!table) return;
+    const headers = table.querySelectorAll('th');
+    headers.forEach((th, idx) => {
+        if (th.textContent.trim() === 'Acc' || th.textContent.trim() === '') return;
+        th.classList.add('sortable');
+        th.onclick = function() {
+            const isAsc = th.classList.contains('asc');
+            headers.forEach(h => { h.classList.remove('asc', 'desc'); });
+            th.classList.add(isAsc ? 'desc' : 'asc');
+            const dir = isAsc ? -1 : 1;
+            data.sort((a, b) => {
+                const cells = document.querySelectorAll('#' + tableId + ' tbody tr');
+                // Generic sort by text content
+                return 0; // Sorting handled in render
+            });
+            if (renderFn) renderFn();
+        };
+    });
+}
+
+// ============================================================
+//  BACKUP / IMPORT / RESET
+// ============================================================
+function exportBackup() {
+    const data = JSON.stringify(STATE, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'sneaker-dieza-backup-' + new Date().toISOString().split('T')[0] + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Backup exportado correctamente', 'success');
+}
+
+function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (!data.stock && !data.salesMay && !data.salesMin) {
+                toast('Archivo inválido - no contiene datos de SNEAKER DIEZA', 'error');
+                return;
+            }
+            showConfirmDialog('¿Importar backup? Esto reemplazará todos los datos actuales.', () => {
+                Object.assign(STATE, data);
+                saveStateToStorage();
+                renderAllTabs();
+                toast('Backup importado correctamente - ' + (STATE.stock.length) + ' items de stock, ' + (STATE.salesMay.length) + ' ventas mayorista, ' + (STATE.salesMin.length) + ' ventas minorista', 'success');
+            });
+        } catch (err) {
+            toast('Error al leer el archivo: ' + err.message, 'error');
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+function resetAllData() {
+    showConfirmDialog('¿BORRAR TODOS LOS DATOS? Esta acción no se puede deshacer.', () => {
+        STATE.ads = []; STATE.campaigns = []; STATE.adsets = [];
+        STATE.stock = []; STATE.salesMay = []; STATE.salesMin = [];
+        STATE.pnl = {}; STATE.brain = []; STATE.history = [];
+        STATE.connected = false;
+        saveStateToStorage();
+        renderAllTabs();
+        toast('Todos los datos han sido eliminados', 'info');
+    });
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', initAuth);
+</script>
+</body>
+</html>
